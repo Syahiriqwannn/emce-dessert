@@ -132,6 +132,7 @@ export interface ProductFormValues {
   is_featured: boolean;
   image: string | null;
   variations: { variation_name: string; variation_price: string }[];
+  addons: { addon_name: string; addon_price: string }[];
 }
 
 export interface ProductFormState {
@@ -164,6 +165,7 @@ export async function saveProductAction(prev: ProductFormState, fd: FormData): P
     is_featured: str(fd, 'is_featured') === '1',
     image: oldImage,
     variations: [],
+    addons: [],
   };
   const errors: string[] = [];
 
@@ -189,6 +191,18 @@ export async function saveProductAction(prev: ProductFormState, fd: FormData): P
     if (n === '' || strLen(n) > 150) errors.push('Each variation needs a name (max 150 characters).');
     else if (!priceOk(pr)) errors.push(`Variation "${n}" needs a valid price.`);
     v.variations.push({ variation_name: n, variation_price: pr });
+  });
+
+  // Add-ons: optional extras with their own price (empty rows are ignored)
+  const addonNames = fd.getAll('addon_name').map((x) => (typeof x === 'string' ? x : ''));
+  const addonPrices = fd.getAll('addon_price').map((x) => (typeof x === 'string' ? x : ''));
+  addonNames.forEach((raw, i) => {
+    const n = raw.trim();
+    const pr = cleanPrice(addonPrices[i] ?? '');
+    if (n === '' && pr === '') return;
+    if (n === '' || strLen(n) > 150) errors.push('Each add-on needs a name (max 150 characters).');
+    else if (!priceOk(pr)) errors.push(`Add-on "${n}" needs a valid price.`);
+    v.addons.push({ addon_name: n, addon_price: pr });
   });
 
   // A product needs a price OR variations, unless it is "price on request" (starting_from)
@@ -218,6 +232,7 @@ export async function saveProductAction(prev: ProductFormState, fd: FormData): P
     p_is_active: v.is_active,
     p_is_featured: v.is_featured,
     p_variations: v.variations.map((x) => ({ name: x.variation_name, price: toPrice(x.variation_price) })),
+    p_addons: v.addons.map((x) => ({ name: x.addon_name, price: toPrice(x.addon_price) })),
   });
   if (error) {
     await deleteImage(supabase, up.name); // don't leave orphan uploads

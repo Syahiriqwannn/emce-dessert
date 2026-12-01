@@ -8,7 +8,11 @@ export interface CartLine {
   pid: number;
   vid: number; // 0 = no variation
   qty: number;
+  addons?: number[]; // selected add-on ids (sorted)
 }
+
+const sameAddons = (a: number[] = [], b: number[] = []) =>
+  a.length === b.length && a.every((x, i) => x === b[i]);
 
 const KEY = 'emce_cart';
 const EVENT = 'emce-cart-change';
@@ -31,11 +35,12 @@ export function saveCart(c: CartLine[]): void {
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function addToCart(pid: number, vid: number, qty: number): void {
+export function addToCart(pid: number, vid: number, qty: number, addons: number[] = []): void {
   const cart = loadCart();
-  const hit = cart.find((i) => i.pid === pid && (i.vid || 0) === (vid || 0));
+  const sorted = [...addons].sort((a, b) => a - b);
+  const hit = cart.find((i) => i.pid === pid && (i.vid || 0) === (vid || 0) && sameAddons(i.addons, sorted));
   if (hit) hit.qty = Math.min(99, hit.qty + qty);
-  else cart.push({ pid, vid: vid || 0, qty });
+  else cart.push(sorted.length ? { pid, vid: vid || 0, qty, addons: sorted } : { pid, vid: vid || 0, qty });
   saveCart(cart);
 }
 
@@ -61,8 +66,8 @@ const esc = (t: string) =>
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-/** Small bottom toast (same look as the PHP site). `withCartLink` adds a "View cart" link. */
-export function toast(message: string, withCartLink = false): void {
+/** Small bottom toast (same look as the PHP site). `cartLinkText` adds a "View cart" link. */
+export function toast(message: string, cartLinkText?: string): void {
   let t = document.getElementById('toast');
   if (!t) {
     t = document.createElement('div');
@@ -70,7 +75,7 @@ export function toast(message: string, withCartLink = false): void {
     t.className = 'toast';
     document.body.appendChild(t);
   }
-  t.innerHTML = esc(message) + (withCartLink ? ' · <a href="/cart">View cart</a>' : '');
+  t.innerHTML = esc(message) + (cartLinkText ? ` · <a href="/cart">${esc(cartLinkText)}</a>` : '');
   t.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t!.classList.remove('show'), 2600);

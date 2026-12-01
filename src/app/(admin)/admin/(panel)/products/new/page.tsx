@@ -28,6 +28,7 @@ export default async function AddProductPage({ searchParams }: { searchParams: S
         is_featured: false,
         image: null,
         variations: [],
+        addons: [],
       }}
     />
   );

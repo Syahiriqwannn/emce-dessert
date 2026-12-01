@@ -76,6 +76,9 @@ function ProductFields({
   const [rows, setRows] = useState(() =>
     d.variations.length ? d.variations.map((v) => newRow(v.variation_name, String(v.variation_price))) : [newRow()],
   );
+  const [addonRows, setAddonRows] = useState(() =>
+    d.addons.map((a) => newRow(a.addon_name, String(a.addon_price))),
+  );
   const [preview, setPreview] = useState(productImage(d.image));
 
   useEffect(() => () => {
@@ -123,7 +126,7 @@ function ProductFields({
           <label>Availability
             <select name="is_active" defaultValue={d.is_active ? '1' : '0'}>
               <option value="1">Available (shown on website)</option>
-              <option value="0">Unavailable (hidden from website)</option>
+              <option value="0">Sold out (shown as &quot;Sold Out&quot;)</option>
             </select>
           </label>
         </div>
@@ -171,6 +174,34 @@ function ProductFields({
                 type="button"
                 className="btn btn-danger btn-sm rm-var"
                 onClick={() => setRows((all) => all.filter((x) => x.key !== r.key))}
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card full">
+        <div className="card-head">
+          <h2>Add-ons (optional extras)</h2>
+          <button className="btn btn-soft btn-sm" type="button" onClick={() => setAddonRows((r) => [...r, newRow()])}>
+            + Add add-on
+          </button>
+        </div>
+        <p className="hint">
+          Customers can tick these on the product page. Example: &quot;Fondant wording&quot; = 3, &quot;Ferrero Rocher&quot; = 15.
+          Leave empty if this product has no add-ons.
+        </p>
+        <div>
+          {addonRows.map((r) => (
+            <div className="var-row" key={r.key}>
+              <input type="text" name="addon_name" placeholder="Add-on name" maxLength={150} defaultValue={r.variation_name} />
+              <input {...priceInputProps} name="addon_price" placeholder="Extra price (RM)" defaultValue={r.variation_price} />
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={() => setAddonRows((all) => all.filter((x) => x.key !== r.key))}
               >
                 ✕
               </button>

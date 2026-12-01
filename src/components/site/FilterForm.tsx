@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { Category } from '@/lib/types';
+import { useT } from '@/components/LangProvider';
 
 interface Props {
   categories: Pick<Category, 'id' | 'category_name'>[];
@@ -13,6 +14,7 @@ interface Props {
 /** Search / category / sort filters. Selects submit automatically on change. */
 export default function FilterForm({ categories, q, category, sort }: Props) {
   const router = useRouter();
+  const { t } = useT();
 
   const submit = (form: HTMLFormElement) => {
     const fd = new FormData(form);
@@ -36,21 +38,21 @@ export default function FilterForm({ categories, q, category, sort }: Props) {
         submit(e.currentTarget);
       }}
     >
-      <input type="search" name="q" defaultValue={q} placeholder="Search products by name…" aria-label="Search" />
-      <select name="category" aria-label="Category" defaultValue={category ?? ''} onChange={(e) => submit(e.currentTarget.form!)}>
-        <option value="">All categories</option>
+      <input type="search" name="q" defaultValue={q} placeholder={t.products.searchPh} aria-label={t.products.search} />
+      <select name="category" aria-label={t.products.category} defaultValue={category ?? ''} onChange={(e) => submit(e.currentTarget.form!)}>
+        <option value="">{t.products.allCats}</option>
         {categories.map((c) => (
           <option key={c.id} value={c.id}>{c.category_name}</option>
         ))}
       </select>
-      <select name="sort" aria-label="Sort" defaultValue={sort} onChange={(e) => submit(e.currentTarget.form!)}>
-        <option value="">Sort: Default</option>
-        <option value="price_asc">Price: Low to High</option>
-        <option value="price_desc">Price: High to Low</option>
+      <select name="sort" aria-label={t.products.sort} defaultValue={sort} onChange={(e) => submit(e.currentTarget.form!)}>
+        <option value="">{t.products.sortDefault}</option>
+        <option value="price_asc">{t.products.sortAsc}</option>
+        <option value="price_desc">{t.products.sortDesc}</option>
       </select>
-      <button className="btn btn-primary" type="submit">Search</button>
+      <button className="btn btn-primary" type="submit">{t.products.search}</button>
       {(q !== '' || category || sort !== '') && (
-        <Link className="btn btn-outline" href="/products">Reset</Link>
+        <Link className="btn btn-outline" href="/products">{t.products.reset}</Link>
       )}
     </form>
   );

@@ -30,6 +30,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
         is_featured: p.is_featured,
         image: p.image,
         variations: p.variations.map((v) => ({ variation_name: v.variation_name, variation_price: String(v.variation_price) })),
+        addons: p.addons.map((a) => ({ addon_name: a.addon_name, addon_price: String(a.addon_price) })),
       }}
     />
   );

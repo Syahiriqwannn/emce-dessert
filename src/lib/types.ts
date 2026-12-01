@@ -7,6 +7,13 @@ export interface Variation {
   variation_price: number;
 }
 
+export interface Addon {
+  id: number;
+  product_id: number;
+  addon_name: string;
+  addon_price: number;
+}
+
 export interface Category {
   id: number;
   category_name: string;
@@ -28,6 +35,7 @@ export interface Product {
   created_at: string;
   updated_at: string;
   variations: Variation[];
+  addons: Addon[];
 }
 
 export type Settings = Record<string, string>;
@@ -41,4 +49,5 @@ export interface CartProduct {
   price: number | null;
   url: string;
   variations: { id: number; name: string; price: number }[];
+  addons: { id: number; name: string; price: number }[];
 }

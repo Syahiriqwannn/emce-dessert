@@ -3,20 +3,28 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { addToCart, toast } from '@/lib/cart';
 import { money } from '@/lib/format';
-import type { Variation } from '@/lib/types';
+import type { Addon, Variation } from '@/lib/types';
+import { useT } from '@/components/LangProvider';
 
 interface Props {
   id: number;
   name: string;
   isActive: boolean;
+  price: number | null;
   priceLabel: string;
   variations: Variation[];
+  addons: Addon[];
+  askWaHref: string;
   children: React.ReactNode; // the description
 }
 
-/** Price display + variation picker + quantity + Add to Cart (product details page). */
-export default function ProductBuyBox({ id, name, isActive, priceLabel, variations, children }: Props) {
+/** Price + variation picker + add-ons + quantity + Add to Cart (product details page). */
+export default function ProductBuyBox({
+  id, name, isActive, price, priceLabel, variations, addons, askWaHref, children,
+}: Props) {
+  const { t } = useT();
   const [selected, setSelected] = useState<Variation | null>(null);
+  const [extras, setExtras] = useState<number[]>([]);
   const [qty, setQty] = useState('1');
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -27,63 +35,86 @@ export default function ProductBuyBox({ id, name, isActive, priceLabel, variatio
     return q;
   };
 
+  const chosenAddons = addons.filter((a) => extras.includes(a.id));
+  const addonsTotal = chosenAddons.reduce((sum, a) => sum + a.addon_price, 0);
+  const base = selected ? selected.variation_price : variations.length ? null : price;
+  const display = base !== null ? money(base + addonsTotal) : priceLabel;
+
+  const toggleAddon = (aid: number) =>
+    setExtras((cur) => (cur.includes(aid) ? cur.filter((x) => x !== aid) : [...cur, aid]));
+
   const add = () => {
     let vid = 0;
     let label = name;
     if (variations.length) {
       if (!selected) {
-        toast('Please select a size / variation first.');
+        toast(t.detail.selectFirst);
         listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
       vid = selected.id;
       label += ` (${selected.variation_name})`;
     }
+    if (chosenAddons.length) label += ' + ' + chosenAddons.map((a) => a.addon_name).join(', ');
     const q = clamp(qty);
     setQty(String(q));
-    addToCart(id, vid, q);
-    toast(`✓ ${label} added`, true);
+    addToCart(id, vid, q, extras);
+    toast(t.detail.added(label), t.detail.viewCartLink);
   };
 
   return (
     <>
-      <div className="detail-price" id="priceDisplay">
-        {selected ? money(selected.variation_price) : priceLabel}
-      </div>
+      <div className="detail-price" id="priceDisplay">{display}</div>
 
       <p className="detail-desc">{children}</p>
 
       {!isActive ? (
-        <div className="na-note">This product is currently not available. Please check back later.</div>
-      ) : variations.length > 0 ? (
         <>
-          <h3 className="var-title">Available sizes &amp; variations</h3>
-          <div className="var-list" ref={listRef}>
-            {variations.map((v) => (
-              <label key={v.id} className={`var-option${selected?.id === v.id ? ' active' : ''}`}>
-                <input
-                  type="radio"
-                  name="variation"
-                  value={v.id}
-                  checked={selected?.id === v.id}
-                  onChange={() => setSelected(v)}
-                />
-                <span className="var-name">{v.variation_name}</span>
-                <span className="var-price">{money(v.variation_price)}</span>
-              </label>
-            ))}
-          </div>
-          <p className="hint">Select an option, then add it to your cart.</p>
+          <div className="na-note">{t.detail.soldOutNote}</div>
+          <a className="btn btn-wa btn-lg" href={askWaHref} target="_blank" rel="noopener">{t.detail.askWa}</a>
         </>
-      ) : null}
-
-      {!isActive ? (
-        <button className="btn btn-disabled btn-lg" type="button" disabled>Not Available</button>
       ) : (
         <>
+          {variations.length > 0 && (
+            <>
+              <h3 className="var-title">{t.detail.variations}</h3>
+              <div className="var-list" ref={listRef}>
+                {variations.map((v) => (
+                  <label key={v.id} className={`var-option${selected?.id === v.id ? ' active' : ''}`}>
+                    <input
+                      type="radio"
+                      name="variation"
+                      value={v.id}
+                      checked={selected?.id === v.id}
+                      onChange={() => setSelected(v)}
+                    />
+                    <span className="var-name">{v.variation_name}</span>
+                    <span className="var-price">{money(v.variation_price)}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="hint">{t.detail.variationsHint}</p>
+            </>
+          )}
+
+          {addons.length > 0 && (
+            <>
+              <h3 className="var-title">{t.detail.addons}</h3>
+              <div className="var-list addon-list">
+                {addons.map((a) => (
+                  <label key={a.id} className={`var-option${extras.includes(a.id) ? ' active' : ''}`}>
+                    <input type="checkbox" checked={extras.includes(a.id)} onChange={() => toggleAddon(a.id)} />
+                    <span className="var-name">{a.addon_name}</span>
+                    <span className="var-price">+{money(a.addon_price)}</span>
+                  </label>
+                ))}
+              </div>
+            </>
+          )}
+
           <div className="add-row">
-            <div className="qty-box" aria-label="Quantity">
-              <button type="button" id="qtyMinus" aria-label="Decrease" onClick={() => setQty(String(clamp(clamp(qty) - 1)))}>−</button>
+            <div className="qty-box" aria-label={t.detail.quantity}>
+              <button type="button" id="qtyMinus" aria-label={t.detail.decrease} onClick={() => setQty(String(clamp(clamp(qty) - 1)))}>−</button>
               <input
                 type="number"
                 id="qtyInput"
@@ -94,11 +125,11 @@ export default function ProductBuyBox({ id, name, isActive, priceLabel, variatio
                 onChange={(e) => setQty(e.target.value)}
                 onBlur={() => setQty(String(clamp(qty)))}
               />
-              <button type="button" id="qtyPlus" aria-label="Increase" onClick={() => setQty(String(clamp(clamp(qty) + 1)))}>+</button>
+              <button type="button" id="qtyPlus" aria-label={t.detail.increase} onClick={() => setQty(String(clamp(clamp(qty) + 1)))}>+</button>
             </div>
-            <button id="addBtn" className="btn btn-primary btn-lg" type="button" onClick={add}>Add to Cart</button>
+            <button id="addBtn" className="btn btn-primary btn-lg" type="button" onClick={add}>{t.detail.addToCart}</button>
           </div>
-          <Link className="view-cart-link" href="/cart">View cart →</Link>
+          <Link className="view-cart-link" href="/cart">{t.detail.viewCart}</Link>
         </>
       )}
     </>

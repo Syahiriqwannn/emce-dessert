@@ -7,7 +7,8 @@ import { sortPrice } from './format';
 
 /** Product + category name + variations, in one request. */
 export const PRODUCT_SELECT =
-  '*, categories(category_name), product_variations(id, product_id, variation_name, variation_price)';
+  '*, categories(category_name), product_variations(id, product_id, variation_name, variation_price), ' +
+  'product_addons(id, product_id, addon_name, addon_price)';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function mapProduct(r: any): Product {
@@ -30,6 +31,14 @@ export function mapProduct(r: any): Product {
         id: Number(v.id),
         product_id: Number(v.product_id),
         variation_price: Number(v.variation_price),
+      }))
+      .sort((a, b) => a.id - b.id),
+    addons: ((r.product_addons ?? []) as Product['addons'])
+      .map((a) => ({
+        ...a,
+        id: Number(a.id),
+        product_id: Number(a.product_id),
+        addon_price: Number(a.addon_price),
       }))
       .sort((a, b) => a.id - b.id),
   };

@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
     price: p.price,
     url: `/products/${p.id}`,
     variations: p.variations.map((v) => ({ id: v.id, name: v.variation_name, price: v.variation_price })),
+    addons: p.addons.map((a) => ({ id: a.id, name: a.addon_name, price: a.addon_price })),
   }));
 
   return NextResponse.json({ products }, { headers: { 'Cache-Control': 'no-store' } });

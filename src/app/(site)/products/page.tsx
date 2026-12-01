@@ -4,9 +4,13 @@ import FilterForm from '@/components/site/FilterForm';
 import ProductCard from '@/components/site/ProductCard';
 import { getCategories, searchProducts, type SortKey } from '@/lib/data';
 import { validId } from '@/lib/format';
+import { getT } from '@/lib/i18n-server';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Products' };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.meta.products };
+}
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
@@ -17,14 +21,14 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
   const category = validId(sp.category);
   const sort: SortKey = sp.sort === 'price_asc' || sp.sort === 'price_desc' ? sp.sort : '';
 
-  const [products, cats] = await Promise.all([searchProducts(q, category, sort), getCategories()]);
+  const [products, cats, { lang, t }] = await Promise.all([searchProducts(q, category, sort), getCategories(), getT()]);
 
   return (
     <>
       <section className="page-banner">
         <div className="container">
-          <h1>Our Products</h1>
-          <p>Browse our cakes and desserts, add them to your cart, then order through WhatsApp.</p>
+          <h1>{t.products.title}</h1>
+          <p>{t.products.subtitle}</p>
         </div>
       </section>
 
@@ -32,18 +36,18 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
         <div className="container">
           <FilterForm categories={cats} q={q} category={category} sort={sort} />
 
-          <p className="result-count">{products.length} product{products.length === 1 ? '' : 's'} found</p>
+          <p className="result-count">{t.products.found(products.length)}</p>
 
           {!products.length ? (
             <div className="empty">
               <div className="empty-icon">🧁</div>
-              <h3>No products found</h3>
-              <p>We couldn&apos;t find anything matching your search. Try another keyword or category.</p>
-              <Link className="btn btn-primary" href="/products">View all products</Link>
+              <h3>{t.products.noneTitle}</h3>
+              <p>{t.products.noneText}</p>
+              <Link className="btn btn-primary" href="/products">{t.products.viewAll}</Link>
             </div>
           ) : (
             <div className="grid products-grid">
-              {products.map((p) => <ProductCard key={p.id} p={p} />)}
+              {products.map((p) => <ProductCard key={p.id} p={p} lang={lang} />)}
             </div>
           )}
         </div>

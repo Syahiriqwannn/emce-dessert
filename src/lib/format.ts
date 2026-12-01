@@ -17,16 +17,19 @@ export function money(n: number | string): string {
  *  starting_from  -> From RM50
  *  no price at all-> Price on request
  */
-export function priceLabel(p: Pick<Product, 'price' | 'price_type' | 'variations'>): string {
+export function priceLabel(
+  p: Pick<Product, 'price' | 'price_type' | 'variations'>,
+  lang: 'en' | 'ms' = 'en',
+): string {
   const prices = (p.variations ?? []).map((v) => Number(v.variation_price));
   const min = prices.length ? Math.min(...prices) : null;
   const max = prices.length ? Math.max(...prices) : null;
   const base = p.price !== null ? Number(p.price) : min;
-  if (base === null) return 'Price on request';
+  if (base === null) return lang === 'ms' ? 'Harga atas permintaan' : 'Price on request';
 
   switch (p.price_type) {
     case 'starting_from':
-      return 'From ' + money(base);
+      return (lang === 'ms' ? 'Dari ' : 'From ') + money(base);
     case 'range':
       return min !== null && max !== null && max > min ? `${money(min)} - ${money(max)}` : money(base);
     default:
