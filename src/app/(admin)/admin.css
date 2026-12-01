@@ -197,3 +197,12 @@ tr.row-total td{border-top:2px solid var(--beige);background:#fbf9f2}
 .gallery-item .btn{border-radius:0}
 .gallery-item .badge{position:absolute;top:.4rem;left:.4rem}
 .gallery-item.removed img{opacity:.3;filter:grayscale(1)}
+
+/* ===== Forgot / reset password ===== */
+.forgot-link{display:block;text-align:right;font-size:.8rem;margin:-.5rem 0 1rem;color:var(--green-mid)}
+.forgot-link:hover{text-decoration:underline}
+.center-text{text-align:center}
+.login-card .hint em{display:block;margin-top:.35rem;opacity:.85}
+.login-card .alert + .hint{margin-top:.2rem}
+.login-card .btn-block + .back-link{margin-top:1.1rem}
+a.btn-block{display:block}

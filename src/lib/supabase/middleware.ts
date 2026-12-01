@@ -28,7 +28,8 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isLogin = path === '/admin/login';
+  // Pages that must work while logged out
+  const isLogin = ['/admin/login', '/admin/forgot-password', '/admin/auth/confirm'].includes(path);
 
   const redirectTo = (to: string) => {
     const dest = request.nextUrl.clone();

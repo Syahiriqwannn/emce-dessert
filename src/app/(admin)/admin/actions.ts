@@ -6,7 +6,9 @@
  */
 import { randomBytes } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { siteUrl } from '@/lib/site';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdmin } from '@/lib/admin';
@@ -59,6 +61,62 @@ export async function loginAction(_prev: LoginState, fd: FormData): Promise<Logi
   }
 
   redirect('/admin');
+}
+
+/* ---------- Forgot / reset password ---------- */
+
+export interface ForgotState {
+  sent: boolean;
+  error: string;
+  email: string;
+}
+
+/** Email a password-reset link. Always shows the same message (doesn't reveal which emails exist). */
+export async function forgotPasswordAction(_prev: ForgotState, fd: FormData): Promise<ForgotState> {
+  const email = str(fd, 'email').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { sent: false, error: 'Please enter a valid email address.', email };
+  }
+  const h = await headers();
+  const origin = h.get('origin') || siteUrl();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/admin/auth/confirm?next=/admin/reset-password`,
+  });
+  if (error && /rate|too many|security purposes/i.test(error.message)) {
+    return { sent: false, error: 'Too many requests. Please wait a few minutes and try again.', email };
+  }
+  return { sent: true, error: '', email };
+}
+
+export interface ResetState {
+  error: string;
+}
+
+/** Set a new password for the logged-in user (after the reset link, or "Change password"). */
+export async function resetPasswordAction(_prev: ResetState, fd: FormData): Promise<ResetState> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Your reset link has expired. Please request a new one.' };
+
+  const password = str(fd, 'password');
+  const confirm = str(fd, 'confirm');
+  if (password.length < 8) return { error: 'Password must be at least 8 characters.' };
+  if (password.length > 72) return { error: 'Password is too long (max 72 characters).' };
+  if (password !== confirm) return { error: 'The two passwords do not match.' };
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    const msg = /different from the old/i.test(error.message)
+      ? 'The new password must be different from the old one.'
+      : /weak|short|characters/i.test(error.message)
+        ? `Password is too weak: ${error.message}`
+        : 'Could not update the password. Please try again.';
+    return { error: msg };
+  }
+  redirect('/admin/reset-password?done=1');
 }
 
 export async function logoutAction() {

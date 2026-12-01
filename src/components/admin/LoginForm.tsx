@@ -52,6 +52,7 @@ export default function LoginForm({ notice }: { notice: string }) {
           </button>
         </span>
       </label>
+      <a className="forgot-link" href="/admin/forgot-password">Forgot password? / Lupa password?</a>
       <button className="btn btn-primary btn-block" type="submit" disabled={pending}>
         {pending ? 'Logging in…' : 'Login'}
       </button>

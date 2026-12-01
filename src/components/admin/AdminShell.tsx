@@ -42,6 +42,7 @@ export default function AdminShell({ userLabel, children }: { userLabel: string;
             </Link>
           ))}
           <a href="/" target="_blank" rel="noopener">🌐 View Website</a>
+          <a href="/admin/reset-password">🔑 Change Password</a>
         </nav>
         <form action={logoutAction} className="sb-logout">
           <button type="submit">🚪 Logout ({userLabel})</button>
