@@ -93,3 +93,15 @@ supabase/schema.sql              PostgreSQL schema + RLS + storage + seed
   (Storage → product-images → Upload), then set `products.image` to each file name, or simply
   re-upload them from the admin product form.
 - The hero background still points to `/hero.jpg` (as in the PHP CSS). Put a `hero.jpg` in `public/` to use one.
+
+## Database updates (migrations)
+`supabase/schema.sql` is the full, up-to-date schema for a **new** project.
+If your database was created earlier, run each new file in `supabase/migrations/`
+once, in order, in the SQL Editor (they never delete data):
+
+| File | Adds |
+|---|---|
+| `002_addons_soldout.sql` | Product add-ons, sold-out products shown publicly |
+| `003_orders_gallery_sorting.sql` | Orders saved from the cart, product photo gallery, featured order, duplicate |
+
+Always run a new migration **before** pushing the code that needs it.

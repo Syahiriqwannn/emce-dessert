@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useActionState, useEffect, useState } from 'react';
 import { saveProductAction, type ProductFormState, type ProductFormValues } from '@/app/(admin)/admin/actions';
 import { productImage } from '@/lib/format';
+import GalleryEditor from './GalleryEditor';
 
 interface Props {
   categories: { id: number; category_name: string }[];
@@ -156,6 +157,8 @@ function ProductFields({
         )}
         <p className="hint">Uploading a new image replaces the old one.</p>
       </div>
+
+      <GalleryEditor saved={d.gallery} initialAdded={d.galleryAdd} initialRemoved={d.galleryRemove} />
 
       <div className="card full">
         <div className="card-head">

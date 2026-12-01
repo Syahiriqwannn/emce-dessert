@@ -32,6 +32,9 @@ export const FLASH_OK: Record<string, string> = {
   category_updated: 'Category updated.',
   category_deleted: 'Category deleted.',
   settings_saved: 'Settings saved.',
+  product_duplicated: 'Product duplicated. The copy is set to "Sold out" until you finish editing it.',
+  order_updated: 'Order updated.',
+  order_deleted: 'Order deleted.',
 };
 
 export const FLASH_ERR: Record<string, string> = {
@@ -40,6 +43,7 @@ export const FLASH_ERR: Record<string, string> = {
   invalid_category: 'Invalid category.',
   category_has_products: 'This category still has products. Reassign or delete those products first.',
   db_error: 'Database error. Please try again.',
+  invalid_order: 'Invalid order.',
 };
 
 export function flashFrom(sp: Record<string, string | string[] | undefined>) {

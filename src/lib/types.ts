@@ -36,7 +36,17 @@ export interface Product {
   updated_at: string;
   variations: Variation[];
   addons: Addon[];
+  images: ProductImage[]; // gallery (extra photos)
+  sort_order: number;
 }
+
+export interface ProductImage {
+  id: number;
+  image: string;
+  sort_order: number;
+}
+
+export type OrderStatus = 'new' | 'confirmed' | 'completed' | 'cancelled';
 
 export type Settings = Record<string, string>;
 

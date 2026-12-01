@@ -6,6 +6,7 @@ import { logoutAction } from '@/app/(admin)/admin/actions';
 
 const NAV = [
   { key: 'dashboard', href: '/admin', label: 'Dashboard', icon: '📊' },
+  { key: 'orders', href: '/admin/orders', label: 'Orders', icon: '🧾' },
   { key: 'products', href: '/admin/products', label: 'Products', icon: '🍰' },
   { key: 'categories', href: '/admin/categories', label: 'Categories', icon: '🗂️' },
   { key: 'settings', href: '/admin/settings', label: 'Settings', icon: '⚙️' },
@@ -16,6 +17,7 @@ function pageInfo(path: string): { key: string; title: string } {
   if (path === '/admin/products/new') return { key: 'products', title: 'Add Product' };
   if (/^\/admin\/products\/[^/]+\/edit$/.test(path)) return { key: 'products', title: 'Edit Product' };
   if (path.startsWith('/admin/products')) return { key: 'products', title: 'Products' };
+  if (path.startsWith('/admin/orders')) return { key: 'orders', title: 'Orders' };
   if (path.startsWith('/admin/categories')) return { key: 'categories', title: 'Categories' };
   if (path.startsWith('/admin/settings')) return { key: 'settings', title: 'Website Settings' };
   return { key: '', title: 'Admin' };

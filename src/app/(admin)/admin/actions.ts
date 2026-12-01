@@ -133,7 +133,12 @@ export interface ProductFormValues {
   image: string | null;
   variations: { variation_name: string; variation_price: string }[];
   addons: { addon_name: string; addon_price: string }[];
+  gallery: { id: number; image: string }[]; // saved gallery photos
+  galleryAdd: string[]; // just uploaded (object names), saved on submit
+  galleryRemove: number[]; // gallery ids ticked for removal
 }
+
+const IMAGE_NAME = /^emce_\w+\.(jpg|png|webp)$/;
 
 export interface ProductFormState {
   errors: string[];
@@ -148,11 +153,18 @@ export async function saveProductAction(prev: ProductFormState, fd: FormData): P
 
   // Existing product (image name comes from the DB, never from the form)
   let oldImage: string | null = null;
+  let oldGallery: { id: number; image: string }[] = [];
+  let wasFeatured = false;
   if (isEdit) {
     const existing = id ? await getProduct(id, supabase) : null;
     if (!existing) redirect('/admin/products?err=product_not_found');
     oldImage = existing.image;
+    oldGallery = existing.images.map((im) => ({ id: im.id, image: im.image }));
+    wasFeatured = existing.is_featured;
   }
+  const galleryAdd = [...new Set(fd.getAll('gallery_add').map(String))].filter((n) => IMAGE_NAME.test(n)).slice(0, 12);
+  const removeIds = fd.getAll('gallery_remove').map((x) => validId(String(x))).filter((x): x is number => !!x);
+  const galleryRemove = oldGallery.filter((g) => removeIds.includes(g.id)).map((g) => g.id);
 
   const priceType = str(fd, 'price_type');
   const v: ProductFormValues = {
@@ -166,6 +178,9 @@ export async function saveProductAction(prev: ProductFormState, fd: FormData): P
     image: oldImage,
     variations: [],
     addons: [],
+    gallery: oldGallery,
+    galleryAdd,
+    galleryRemove,
   };
   const errors: string[] = [];
 
@@ -221,7 +236,7 @@ export async function saveProductAction(prev: ProductFormState, fd: FormData): P
   else if (str(fd, 'remove_image') === '1') image = null; // removed
 
   // 2) Product + variations in one transaction (Postgres function)
-  const { error } = await supabase.rpc('save_product', {
+  const { data: savedId, error } = await supabase.rpc('save_product', {
     p_id: isEdit ? id : null,
     p_category_id: categoryId,
     p_product_name: v.product_name,
@@ -238,9 +253,25 @@ export async function saveProductAction(prev: ProductFormState, fd: FormData): P
     await deleteImage(supabase, up.name); // don't leave orphan uploads
     return fail(['Database error while saving the product. Please try again.']);
   }
+  const productId = Number(savedId);
 
   // 3) Remove the replaced / removed old file
   if (image !== oldImage) await deleteImage(supabase, oldImage);
+
+  // 4) Gallery: remove ticked photos, add newly uploaded ones at the end
+  if (galleryRemove.length) {
+    await supabase.from('product_images').delete().eq('product_id', productId).in('id', galleryRemove);
+    for (const g of oldGallery.filter((x) => galleryRemove.includes(x.id))) await deleteImage(supabase, g.image);
+  }
+  if (galleryAdd.length) {
+    const start = oldGallery.length + 1;
+    await supabase
+      .from('product_images')
+      .insert(galleryAdd.map((name, i) => ({ product_id: productId, image: name, sort_order: (start + i) * 10 })));
+  }
+
+  // 5) Newly featured products go to the end of the featured list
+  if (v.is_featured && !wasFeatured) await moveToEndOfFeatured(supabase, productId);
 
   revalidateEverything();
   redirect(`/admin/products?ok=${isEdit ? 'product_updated' : 'product_added'}`);
@@ -266,16 +297,119 @@ export async function deleteProductAction(fd: FormData) {
   const id = validId(str(fd, 'id'));
   if (!id) redirect('/admin/products?err=invalid_product');
 
-  const { data } = await supabase.from('products').select('image').eq('id', id).maybeSingle();
+  const { data } = await supabase.from('products').select('image, product_images(image)').eq('id', id).maybeSingle();
   if (!data) redirect('/admin/products?err=product_not_found');
 
-  // variations are removed by ON DELETE CASCADE
+  // variations, add-ons and gallery rows are removed by ON DELETE CASCADE
   const del = await supabase.from('products').delete().eq('id', id);
   if (del.error) redirect('/admin/products?err=db_error');
   await deleteImage(supabase, data.image);
+  for (const g of (data.product_images ?? []) as { image: string }[]) await deleteImage(supabase, g.image);
 
   revalidateEverything();
   redirect('/admin/products?ok=product_deleted');
+}
+
+/** Copy a storage photo to a new unique name (so the copy can be edited/deleted on its own). */
+async function copyImage(supabase: SupabaseClient, name: string | null): Promise<string | null> {
+  if (!name || !IMAGE_NAME.test(name)) return null;
+  const ext = name.split('.').pop();
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}_${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
+  const to = `emce_${stamp}_${randomBytes(4).toString('hex')}.${ext}`;
+  const { error } = await supabase.storage.from(IMAGE_BUCKET).copy(name, to);
+  return error ? null : to;
+}
+
+/** Duplicate: copies details, variations, add-ons and photos. The copy starts as Sold out. */
+export async function duplicateProductAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = validId(str(fd, 'id'));
+  if (!id) redirect('/admin/products?err=invalid_product');
+  const src = await getProduct(id, supabase);
+  if (!src) redirect('/admin/products?err=product_not_found');
+
+  const { data: newId, error } = await supabase.rpc('duplicate_product', { p_id: id });
+  if (error || !newId) redirect('/admin/products?err=db_error');
+
+  const main = await copyImage(supabase, src.image);
+  if (main) await supabase.from('products').update({ image: main }).eq('id', newId);
+  const copies: { product_id: number; image: string; sort_order: number }[] = [];
+  for (const im of src.images) {
+    const c = await copyImage(supabase, im.image);
+    if (c) copies.push({ product_id: Number(newId), image: c, sort_order: im.sort_order });
+  }
+  if (copies.length) await supabase.from('product_images').insert(copies);
+
+  revalidateEverything();
+  redirect(`/admin/products/${newId}/edit?ok=product_duplicated`);
+}
+
+/* ---------- Featured order ---------- */
+
+async function featuredIds(supabase: SupabaseClient): Promise<number[]> {
+  const { data } = await supabase
+    .from('products')
+    .select('id')
+    .eq('is_featured', true)
+    .order('sort_order')
+    .order('id');
+  return (data ?? []).map((r) => Number(r.id));
+}
+
+/** Save the featured list as 10, 20, 30... in the given order. */
+async function saveFeaturedOrder(supabase: SupabaseClient, ids: number[]) {
+  await Promise.all(ids.map((pid, i) => supabase.from('products').update({ sort_order: (i + 1) * 10 }).eq('id', pid)));
+}
+
+async function moveToEndOfFeatured(supabase: SupabaseClient, productId: number) {
+  const ids = (await featuredIds(supabase)).filter((x) => x !== productId);
+  await saveFeaturedOrder(supabase, [...ids, productId]);
+}
+
+/** Move a featured product one place up or down on the homepage. */
+export async function moveFeaturedAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = validId(str(fd, 'id'));
+  const dir = str(fd, 'dir') === 'up' ? -1 : 1;
+  const ids = await featuredIds(supabase);
+  const i = id ? ids.indexOf(id) : -1;
+  const j = i + dir;
+  if (i >= 0 && j >= 0 && j < ids.length) {
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    await saveFeaturedOrder(supabase, ids);
+    revalidateEverything();
+  }
+  redirect('/admin/products#featured');
+}
+
+/* =====================================================================
+ * Orders
+ * ===================================================================== */
+
+const ORDER_STATUSES = ['new', 'confirmed', 'completed', 'cancelled'];
+
+export async function updateOrderStatusAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = validId(str(fd, 'id'));
+  const status = str(fd, 'status');
+  const back = str(fd, 'back').startsWith('/admin/orders') ? str(fd, 'back') : '/admin/orders';
+  if (!id || !ORDER_STATUSES.includes(status)) redirect(`/admin/orders?err=invalid_order`);
+  const { error } = await supabase.from('orders').update({ status }).eq('id', id);
+  if (error) redirect('/admin/orders?err=db_error');
+  revalidatePath('/admin', 'layout');
+  redirect(`${back}${back.includes('?') ? '&' : '?'}ok=order_updated`);
+}
+
+export async function deleteOrderAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = validId(str(fd, 'id'));
+  if (!id) redirect('/admin/orders?err=invalid_order');
+  const { error } = await supabase.from('orders').delete().eq('id', id);
+  if (error) redirect('/admin/orders?err=db_error');
+  revalidatePath('/admin', 'layout');
+  redirect('/admin/orders?ok=order_deleted');
 }
 
 /* =====================================================================

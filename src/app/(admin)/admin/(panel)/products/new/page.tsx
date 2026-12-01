@@ -29,6 +29,9 @@ export default async function AddProductPage({ searchParams }: { searchParams: S
         image: null,
         variations: [],
         addons: [],
+        gallery: [],
+        galleryAdd: [],
+        galleryRemove: [],
       }}
     />
   );

@@ -8,7 +8,7 @@ import { sortPrice } from './format';
 /** Product + category name + variations, in one request. */
 export const PRODUCT_SELECT =
   '*, categories(category_name), product_variations(id, product_id, variation_name, variation_price), ' +
-  'product_addons(id, product_id, addon_name, addon_price)';
+  'product_addons(id, product_id, addon_name, addon_price), product_images(id, image, sort_order)';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function mapProduct(r: any): Product {
@@ -41,6 +41,10 @@ export function mapProduct(r: any): Product {
         addon_price: Number(a.addon_price),
       }))
       .sort((a, b) => a.id - b.id),
+    images: ((r.product_images ?? []) as Product['images'])
+      .map((im) => ({ id: Number(im.id), image: im.image, sort_order: Number(im.sort_order) }))
+      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id),
+    sort_order: Number(r.sort_order ?? 1000),
   };
 }
 
@@ -89,6 +93,7 @@ export async function getFeaturedProducts(): Promise<Product[]> {
     .select(PRODUCT_SELECT)
     .eq('is_active', true)
     .eq('is_featured', true)
+    .order('sort_order')
     .order('id')
     .limit(8);
   if (featured.error) fail('products', featured.error);

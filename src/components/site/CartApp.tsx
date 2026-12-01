@@ -43,8 +43,9 @@ const fmtTime = (v: string) => {
 
 /** Cart page: review items, fill in order details, then send the order through WhatsApp. */
 export default function CartApp({ wa, areas, deliveryFee }: Props) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const c = t.cart;
+  const [sending, setSending] = useState(false);
   const [cart, setCart] = useState<CartLine[] | null>(null);
   const [info, setInfo] = useState<Record<number, CartProduct>>({});
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -152,10 +153,12 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
     return [parts.length ? `(${parts[0]})` : '', extra].filter(Boolean).join(' ');
   };
 
-  const buildLink = () => {
+  const buildLink = (orderId?: number) => {
     const m = c.msg;
     const ok = lines.filter((l) => !l.bad);
-    let msg = `${m.greeting}\n\n`;
+    let msg = `${m.greeting}\n`;
+    if (orderId) msg += `${m.orderNo} #${orderId}\n`;
+    msg += '\n';
     ok.forEach((l, i) => {
       const price = l.unit === null || l.unit === undefined ? m.priceOnRequest : money(l.unit * l.it.qty);
       const opt = optText(l);
@@ -172,6 +175,39 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
     if (n) msg += `\n${m.note}: ${n}`;
     msg += `\n\n${m.thanks}`;
     return `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+  };
+
+  /** Save the order first (so it shows in Admin > Orders), then open WhatsApp. */
+  const placeOrder = async () => {
+    if (!orderable || !valid) {
+      setTried(true);
+      return;
+    }
+    if (sending) return;
+    setSending(true);
+    // Open the tab now (inside the click) so mobile browsers don't block it as a pop-up.
+    const win = window.open('', '_blank');
+    if (win) win.opener = null;
+    let orderId: number | undefined;
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name, method, area: method === 'delivery' ? area : '', date, time, note, lang,
+          items: lines.filter((l) => !l.bad).map((l) => ({
+            pid: l.it.pid, vid: l.it.vid || 0, qty: l.it.qty, addons: l.it.addons ?? [],
+          })),
+        }),
+      });
+      if (res.ok) orderId = (await res.json()).id;
+    } catch {
+      /* still send the WhatsApp message even if saving failed */
+    }
+    const link = buildLink(orderId);
+    if (win) win.location.href = link;
+    else window.location.href = link;
+    setSending(false);
   };
 
   const inc = (i: number) => update(cart.map((x, k) => (k === i ? { ...x, qty: Math.min(99, x.qty + 1) } : x)));
@@ -310,21 +346,15 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
           </label>
         </div>
 
-        <a
+        <button
           id="waOrder"
+          type="button"
           className={`btn btn-wa btn-lg ${orderable ? '' : 'disabled'}`}
-          target="_blank"
-          rel="noopener"
-          href={orderable && valid ? buildLink() : '#'}
-          onClick={(e) => {
-            if (!orderable || !valid) {
-              e.preventDefault();
-              setTried(true);
-            }
-          }}
+          onClick={placeOrder}
+          disabled={sending}
         >
-          {c.orderWa}
-        </a>
+          {sending ? c.saving : c.orderWa}
+        </button>
         <p className="hint">{c.waHint}</p>
       </aside>
     </div>

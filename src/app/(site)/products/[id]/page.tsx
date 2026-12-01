@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import Nl2br from '@/components/Nl2br';
 import ProductBuyBox from '@/components/site/ProductBuyBox';
 import ProductCard from '@/components/site/ProductCard';
+import ProductGallery from '@/components/site/ProductGallery';
 import { getProduct, getRelatedProducts, getSettings } from '@/lib/data';
 import { priceLabel, productImage, validId, waNumber } from '@/lib/format';
 import { getT } from '@/lib/i18n-server';
@@ -42,11 +43,12 @@ export default async function ProductDetailsPage({ params }: { params: Params })
         </p>
 
         <div className="detail-grid">
-          <div className={`detail-img${isNA ? ' is-unavailable' : ''}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={productImage(p.image)} alt={p.product_name} />
-            {isNA && <span className="na-badge">{t.card.soldOut}</span>}
-          </div>
+          <ProductGallery
+            images={[productImage(p.image), ...p.images.map((im) => productImage(im.image))]}
+            alt={p.product_name}
+            soldOut={isNA}
+            soldOutLabel={t.card.soldOut}
+          />
 
           <div className="detail-info">
             <span className="pill">{p.category_name}</span>
