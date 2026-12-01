@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from 'react';
 import { saveProductAction, type ProductFormState, type ProductFormValues } from '@/app/(admin)/admin/actions';
 import { productImage } from '@/lib/format';
 import GalleryEditor from './GalleryEditor';
+import { compressImage } from '@/lib/compress-image';
 
 interface Props {
   categories: { id: number; category_name: string }[];
@@ -86,14 +87,25 @@ function ProductFields({
     if (preview.startsWith('blob:')) URL.revokeObjectURL(preview);
   }, [preview]);
 
-  // Live preview of the chosen image before saving
-  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
+  // Shrink the photo in the browser, then show a live preview before saving
+  const [compressing, setCompressing] = useState(false);
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    const original = input.files?.[0];
+    if (!original) return;
+    setCompressing(true);
+    const f = await compressImage(original);
+    setCompressing(false);
     if (f.size > 3 * 1024 * 1024) {
-      alert('Image is larger than 3 MB.');
-      e.target.value = '';
+      alert('Image is still larger than 3 MB after compressing. Please choose a smaller photo.');
+      input.value = '';
       return;
+    }
+    if (f !== original) {
+      // Replace the selected file with the smaller one
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      input.files = dt.files;
     }
     setPreview(URL.createObjectURL(f));
   };
@@ -143,7 +155,7 @@ function ProductFields({
         <h2>Product Image</h2>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img id="imgPreview" className="preview" src={preview} alt="Preview" />
-        <label>Upload image (JPG, JPEG, PNG, WEBP · max 3 MB)
+        <label>Upload image (JPG, PNG, WEBP · big phone photos are shrunk automatically)
           <input
             type="file"
             name="image"
@@ -152,6 +164,7 @@ function ProductFields({
             onChange={onFile}
           />
         </label>
+        {compressing && <p className="hint">Compressing photo…</p>}
         {isEdit && d.image && (
           <label className="check"><input type="checkbox" name="remove_image" value="1" /> Remove current image (use placeholder)</label>
         )}

@@ -16,6 +16,7 @@ import { validId } from '@/lib/format';
 import { cleanPrice, normaliseWhatsApp, priceOk, strLen, toPrice } from '@/lib/validate';
 import type { PriceType } from '@/lib/types';
 import { SETTINGS_FIELDS } from './settings-fields';
+import { optimiseImage } from '@/lib/image-server';
 
 /** Make every public + admin page show fresh data straight away. */
 function revalidateEverything() {
@@ -97,14 +98,12 @@ async function uploadImage(
     return { name: null, error: 'Only JPG, JPEG, PNG and WEBP images are allowed.' };
   }
 
-  // Unique, safe name (same pattern as the PHP version)
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const stamp = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}_${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
-  const name = `emce_${stamp}_${randomBytes(4).toString('hex')}.${kind.ext}`;
+  // Shrink + recompress so the photo loads fast on phones
+  const small = await optimiseImage(bytes, kind.mime);
+  const name = newImageName(small.ext);
 
-  const { error } = await supabase.storage.from(IMAGE_BUCKET).upload(name, bytes, {
-    contentType: kind.mime,
+  const { error } = await supabase.storage.from(IMAGE_BUCKET).upload(name, small.bytes, {
+    contentType: small.mime,
     cacheControl: '31536000',
     upsert: false,
   });
@@ -112,10 +111,66 @@ async function uploadImage(
   return { name };
 }
 
+/** Unique, safe file name (same pattern as the PHP version). */
+function newImageName(ext: string) {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}_${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
+  return `emce_${stamp}_${randomBytes(4).toString('hex')}.${ext}`;
+}
+
 async function deleteImage(supabase: SupabaseClient, name: string | null | undefined) {
   if (name && /^emce_\w+\.(jpg|png|webp)$/.test(name)) {
     await supabase.storage.from(IMAGE_BUCKET).remove([name]);
   }
+}
+
+/**
+ * One-click "Optimise photos": re-compresses every product photo that is bigger
+ * than ~350 KB. Each photo is saved under a NEW name (so browsers don't keep the
+ * old cached file), the database is updated, then the old file is removed.
+ */
+export async function optimiseAllImagesAction() {
+  const { supabase } = await requireAdmin();
+  const [prods, gallery] = await Promise.all([
+    supabase.from('products').select('id, image').not('image', 'is', null),
+    supabase.from('product_images').select('id, image'),
+  ]);
+  const jobs = [
+    ...(prods.data ?? []).map((r) => ({ table: 'products' as const, id: Number(r.id), image: r.image as string })),
+    ...(gallery.data ?? []).map((r) => ({ table: 'product_images' as const, id: Number(r.id), image: r.image as string })),
+  ].filter((j) => /^emce_\w+\.(jpg|png|webp)$/.test(j.image));
+
+  let done = 0;
+  let saved = 0;
+  for (const j of jobs) {
+    const { data: blob } = await supabase.storage.from(IMAGE_BUCKET).download(j.image);
+    if (!blob || blob.size < 350 * 1024) continue;
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const kind = sniffImage(bytes);
+    if (!kind) continue;
+    const small = await optimiseImage(bytes, kind.mime);
+    if (small.bytes.length >= bytes.length * 0.9) continue; // not worth it
+
+    const name = newImageName(small.ext);
+    const up = await supabase.storage.from(IMAGE_BUCKET).upload(name, small.bytes, {
+      contentType: small.mime,
+      cacheControl: '31536000',
+      upsert: false,
+    });
+    if (up.error) continue;
+    const upd = await supabase.from(j.table).update({ image: name }).eq('id', j.id);
+    if (upd.error) {
+      await deleteImage(supabase, name);
+      continue;
+    }
+    await deleteImage(supabase, j.image);
+    done++;
+    saved += bytes.length - small.bytes.length;
+  }
+
+  revalidateEverything();
+  redirect(`/admin/settings?ok=images_optimised&n=${done}&kb=${Math.round(saved / 1024)}`);
 }
 
 /* =====================================================================
@@ -313,11 +368,7 @@ export async function deleteProductAction(fd: FormData) {
 /** Copy a storage photo to a new unique name (so the copy can be edited/deleted on its own). */
 async function copyImage(supabase: SupabaseClient, name: string | null): Promise<string | null> {
   if (!name || !IMAGE_NAME.test(name)) return null;
-  const ext = name.split('.').pop();
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const stamp = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}_${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
-  const to = `emce_${stamp}_${randomBytes(4).toString('hex')}.${ext}`;
+  const to = newImageName(name.split('.').pop() ?? 'jpg');
   const { error } = await supabase.storage.from(IMAGE_BUCKET).copy(name, to);
   return error ? null : to;
 }

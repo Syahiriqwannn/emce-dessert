@@ -6,7 +6,7 @@ import ProductBuyBox from '@/components/site/ProductBuyBox';
 import ProductCard from '@/components/site/ProductCard';
 import ProductGallery from '@/components/site/ProductGallery';
 import { getProduct, getRelatedProducts, getSettings } from '@/lib/data';
-import { priceLabel, productImage, validId, waNumber } from '@/lib/format';
+import { priceLabel, productImage, strimwidth, validId, waNumber } from '@/lib/format';
 import { getT } from '@/lib/i18n-server';
 
 export const dynamic = 'force-dynamic';
@@ -15,8 +15,19 @@ type Params = Promise<{ id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const id = validId((await params).id);
-  const [p, { t }] = await Promise.all([id ? getProduct(id) : null, getT()]);
-  return { title: p ? p.product_name : t.meta.notFound };
+  const [p, { lang, t }] = await Promise.all([id ? getProduct(id) : null, getT()]);
+  if (!p) return { title: t.meta.notFound, robots: { index: false } };
+
+  // Share preview: product photo + name + price (e.g. "Brownies 10pcs - Dari RM10")
+  const description = strimwidth(`${priceLabel(p, lang)} · ${p.description ?? ''}`, 160);
+  const images = p.image ? [{ url: productImage(p.image), alt: p.product_name }] : [{ url: '/og.jpg', width: 1200, height: 630 }];
+  return {
+    title: p.product_name,
+    description,
+    alternates: { canonical: `/products/${p.id}` },
+    openGraph: { title: p.product_name, description, images, url: `/products/${p.id}` },
+    twitter: { card: 'summary_large_image', images: images.map((i) => i.url) },
+  };
 }
 
 /** Product details: image, description, variations, add-ons + Add to Cart. */

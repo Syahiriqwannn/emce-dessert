@@ -7,7 +7,6 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: { template: '%s | Admin - EMCÈ DESSERT', default: 'Admin - EMCÈ DESSERT' },
   robots: { index: false, follow: false },
-  icons: { icon: '/placeholder.svg' },
 };
 
 export const viewport: Viewport = {

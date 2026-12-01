@@ -47,6 +47,16 @@ export const FLASH_ERR: Record<string, string> = {
 };
 
 export function flashFrom(sp: Record<string, string | string[] | undefined>) {
+  if (sp.ok === 'images_optimised') {
+    const n = Number(sp.n) || 0;
+    const kb = Number(sp.kb) || 0;
+    return {
+      type: 'success' as const,
+      msg: n
+        ? `Optimised ${n} photo${n === 1 ? '' : 's'} and saved ${kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB'}.`
+        : 'All photos are already optimised. Nothing to do.',
+    };
+  }
   const ok = typeof sp.ok === 'string' ? FLASH_OK[sp.ok] : undefined;
   if (ok) return { type: 'success' as const, msg: ok };
   const err = typeof sp.err === 'string' ? FLASH_ERR[sp.err] : undefined;

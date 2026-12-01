@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { productImage } from '@/lib/format';
 import { IMAGE_BUCKET, MAX_UPLOAD_BYTES } from '@/lib/env';
+import { compressImage } from '@/lib/compress-image';
 
 const TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 const MAX_PHOTOS = 12;
@@ -46,11 +47,16 @@ export default function GalleryEditor({
       return;
     }
     const supabase = createClient();
-    for (const f of files) {
-      const ext = TYPES[f.type];
-      if (!ext) { setError(`"${f.name}": only JPG, PNG and WEBP are allowed.`); continue; }
-      if (f.size > MAX_UPLOAD_BYTES) { setError(`"${f.name}" is larger than 3 MB.`); continue; }
+    for (const original of files) {
+      if (!TYPES[original.type]) { setError(`"${original.name}": only JPG, PNG and WEBP are allowed.`); continue; }
       setBusy((b) => b + 1);
+      const f = await compressImage(original); // shrink big phone photos first
+      const ext = TYPES[f.type];
+      if (f.size > MAX_UPLOAD_BYTES) {
+        setBusy((b) => b - 1);
+        setError(`"${original.name}" is still larger than 3 MB after compressing.`);
+        continue;
+      }
       const name = uniqueName(ext);
       const { error: upErr } = await supabase.storage
         .from(IMAGE_BUCKET)
@@ -80,7 +86,7 @@ export default function GalleryEditor({
         </label>
       </div>
       <p className="hint">
-        Shown as thumbnails under the main image on the product page. JPG / PNG / WEBP, max 3 MB each, up to {MAX_PHOTOS} photos.
+        Shown as thumbnails under the main image on the product page. JPG / PNG / WEBP (big phone photos are shrunk automatically), up to {MAX_PHOTOS} photos.
         Changes are saved when you press Save.
       </p>
       {error && <div className="alert alert-error">{error}</div>}
