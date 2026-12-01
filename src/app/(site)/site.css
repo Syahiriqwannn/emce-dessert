@@ -7,8 +7,8 @@
   --cream:#faf6ec; --beige:#efe5d0; --ink:#26332b; --muted:#6b766e; --white:#fff;
   --wa:#25a05a; --gold:#c8a96a;
   --radius:18px; --shadow:0 10px 30px rgba(19,53,36,.10); --shadow-lg:0 18px 40px rgba(19,53,36,.18);
-  --font-head:'Playfair Display',Georgia,serif;
-  --font-body:'Poppins','Segoe UI',system-ui,sans-serif;
+  --font-head:var(--ff-head),Georgia,serif;
+  --font-body:var(--ff-body),'Segoe UI',system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}

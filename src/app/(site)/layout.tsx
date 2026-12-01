@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import './site.css';
+import { fontVariables } from '../fonts';
 import Navbar from '@/components/site/Navbar';
 import RevealObserver from '@/components/site/RevealObserver';
 import { getSettings } from '@/lib/data';
@@ -29,16 +30,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const s = await getSettings();
   const wa = waGeneral(s);
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="en" className={fontVariables}>
       <body>
         <Navbar waHref={wa} />
         <main>{children}</main>
