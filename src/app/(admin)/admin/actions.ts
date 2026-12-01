@@ -1,0 +1,363 @@
+'use server';
+/**
+ * All admin mutations (replaces the POST handlers of the admin-*.php pages).
+ * Server Actions are POST-only and origin-checked by Next.js (CSRF protection).
+ * Every action re-checks admin access, and RLS enforces it again in the database.
+ */
+import { randomBytes } from 'node:crypto';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/admin';
+import { getProduct } from '@/lib/data';
+import { IMAGE_BUCKET, MAX_UPLOAD_BYTES } from '@/lib/env';
+import { validId } from '@/lib/format';
+import { cleanPrice, normaliseWhatsApp, priceOk, strLen, toPrice } from '@/lib/validate';
+import type { PriceType } from '@/lib/types';
+import { SETTINGS_FIELDS } from './settings-fields';
+
+/** Make every public + admin page show fresh data straight away. */
+function revalidateEverything() {
+  revalidatePath('/', 'layout');
+}
+
+const str = (fd: FormData, k: string) => {
+  const v = fd.get(k);
+  return typeof v === 'string' ? v : '';
+};
+
+/* =====================================================================
+ * Auth
+ * ===================================================================== */
+
+export interface LoginState {
+  error: string;
+  email: string;
+}
+
+export async function loginAction(_prev: LoginState, fd: FormData): Promise<LoginState> {
+  const email = str(fd, 'email').trim();
+  const password = str(fd, 'password');
+  if (!email || !password) return { error: 'Please enter your email and password.', email };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    await new Promise((r) => setTimeout(r, 400)); // slow down guessing
+    const msg = /rate|too many/i.test(error.message)
+      ? 'Too many failed attempts. Please wait a few minutes and try again.'
+      : 'Invalid email or password.';
+    return { error: msg, email };
+  }
+
+  const { data: isAdmin } = await supabase.rpc('is_admin');
+  if (isAdmin !== true) {
+    await supabase.auth.signOut();
+    return { error: 'This account does not have admin access.', email };
+  }
+
+  redirect('/admin');
+}
+
+export async function logoutAction() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect('/admin/login');
+}
+
+/* =====================================================================
+ * Images (Supabase Storage bucket "product-images")
+ * ===================================================================== */
+
+/** Detect the REAL file type from its first bytes, not just the extension. */
+function sniffImage(b: Uint8Array): { mime: string; ext: string } | null {
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { mime: 'image/jpeg', ext: 'jpg' };
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { mime: 'image/png', ext: 'png' };
+  if (
+    b.length > 12 &&
+    String.fromCharCode(b[0], b[1], b[2], b[3]) === 'RIFF' &&
+    String.fromCharCode(b[8], b[9], b[10], b[11]) === 'WEBP'
+  ) return { mime: 'image/webp', ext: 'webp' };
+  return null;
+}
+
+/** Validate + upload (JPG/JPEG/PNG/WEBP, max 3 MB). Returns the new object name. */
+async function uploadImage(
+  supabase: SupabaseClient,
+  file: FormDataEntryValue | null,
+): Promise<{ name: string | null; error?: string }> {
+  if (!file || typeof file === 'string' || file.size === 0) return { name: null };
+  if (file.size > MAX_UPLOAD_BYTES) return { name: null, error: 'Image is too large. Maximum size is 3 MB.' };
+
+  const ext = (file.name.split('.').pop() ?? '').toLowerCase();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = sniffImage(bytes);
+  if (!kind || !['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+    return { name: null, error: 'Only JPG, JPEG, PNG and WEBP images are allowed.' };
+  }
+
+  // Unique, safe name (same pattern as the PHP version)
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const stamp = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}_${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
+  const name = `emce_${stamp}_${randomBytes(4).toString('hex')}.${kind.ext}`;
+
+  const { error } = await supabase.storage.from(IMAGE_BUCKET).upload(name, bytes, {
+    contentType: kind.mime,
+    cacheControl: '31536000',
+    upsert: false,
+  });
+  if (error) return { name: null, error: `Could not save the image (${error.message}).` };
+  return { name };
+}
+
+async function deleteImage(supabase: SupabaseClient, name: string | null | undefined) {
+  if (name && /^emce_\w+\.(jpg|png|webp)$/.test(name)) {
+    await supabase.storage.from(IMAGE_BUCKET).remove([name]);
+  }
+}
+
+/* =====================================================================
+ * Products
+ * ===================================================================== */
+
+export interface ProductFormValues {
+  product_name: string;
+  category_id: string;
+  description: string;
+  price: string;
+  price_type: PriceType;
+  is_active: boolean;
+  is_featured: boolean;
+  image: string | null;
+  variations: { variation_name: string; variation_price: string }[];
+}
+
+export interface ProductFormState {
+  errors: string[];
+  values?: ProductFormValues;
+  seq: number;
+}
+
+export async function saveProductAction(prev: ProductFormState, fd: FormData): Promise<ProductFormState> {
+  const { supabase } = await requireAdmin();
+  const id = validId(str(fd, 'id'));
+  const isEdit = str(fd, 'id') !== '';
+
+  // Existing product (image name comes from the DB, never from the form)
+  let oldImage: string | null = null;
+  if (isEdit) {
+    const existing = id ? await getProduct(id, supabase) : null;
+    if (!existing) redirect('/admin/products?err=product_not_found');
+    oldImage = existing.image;
+  }
+
+  const priceType = str(fd, 'price_type');
+  const v: ProductFormValues = {
+    product_name: str(fd, 'product_name').trim(),
+    category_id: str(fd, 'category_id'),
+    description: str(fd, 'description').trim(),
+    price: cleanPrice(str(fd, 'price')),
+    price_type: (['fixed', 'range', 'starting_from'].includes(priceType) ? priceType : 'fixed') as PriceType,
+    is_active: str(fd, 'is_active') !== '0',
+    is_featured: str(fd, 'is_featured') === '1',
+    image: oldImage,
+    variations: [],
+  };
+  const errors: string[] = [];
+
+  if (v.product_name === '' || strLen(v.product_name) > 150) errors.push('Product name is required (max 150 characters).');
+  const categoryId = validId(v.category_id);
+  if (!categoryId) {
+    errors.push('Please choose a category.');
+  } else {
+    const { count } = await supabase.from('categories').select('id', { count: 'exact', head: true }).eq('id', categoryId);
+    if (!count) errors.push('Selected category does not exist.');
+  }
+  if (strLen(v.description) > 3000) errors.push('Description is too long (max 3000 characters).');
+  if (!['fixed', 'range', 'starting_from'].includes(priceType)) errors.push('Invalid price type.');
+  if (v.price !== '' && !priceOk(v.price)) errors.push('Price must be a valid number (e.g. 12 or 12.50).');
+
+  // Variations: rows of name + price (empty rows are ignored)
+  const names = fd.getAll('var_name').map((x) => (typeof x === 'string' ? x : ''));
+  const prices = fd.getAll('var_price').map((x) => (typeof x === 'string' ? x : ''));
+  names.forEach((raw, i) => {
+    const n = raw.trim();
+    const pr = cleanPrice(prices[i] ?? '');
+    if (n === '' && pr === '') return;
+    if (n === '' || strLen(n) > 150) errors.push('Each variation needs a name (max 150 characters).');
+    else if (!priceOk(pr)) errors.push(`Variation "${n}" needs a valid price.`);
+    v.variations.push({ variation_name: n, variation_price: pr });
+  });
+
+  // A product needs a price OR variations, unless it is "price on request" (starting_from)
+  if (v.price === '' && !v.variations.length && v.price_type !== 'starting_from') {
+    errors.push('Enter a price or add at least one variation.');
+  }
+
+  const fail = (errs: string[]): ProductFormState => ({ errors: [...new Set(errs)], values: v, seq: prev.seq + 1 });
+  if (errors.length) return fail(errors);
+
+  // 1) Image upload
+  const up = await uploadImage(supabase, fd.get('image'));
+  if (up.error) return fail([up.error]);
+  let image = oldImage;
+  if (up.name) image = up.name; // replaced
+  else if (str(fd, 'remove_image') === '1') image = null; // removed
+
+  // 2) Product + variations in one transaction (Postgres function)
+  const { error } = await supabase.rpc('save_product', {
+    p_id: isEdit ? id : null,
+    p_category_id: categoryId,
+    p_product_name: v.product_name,
+    p_description: v.description,
+    p_image: image,
+    p_price: v.price === '' ? null : toPrice(v.price),
+    p_price_type: v.price_type,
+    p_is_active: v.is_active,
+    p_is_featured: v.is_featured,
+    p_variations: v.variations.map((x) => ({ name: x.variation_name, price: toPrice(x.variation_price) })),
+  });
+  if (error) {
+    await deleteImage(supabase, up.name); // don't leave orphan uploads
+    return fail(['Database error while saving the product. Please try again.']);
+  }
+
+  // 3) Remove the replaced / removed old file
+  if (image !== oldImage) await deleteImage(supabase, oldImage);
+
+  revalidateEverything();
+  redirect(`/admin/products?ok=${isEdit ? 'product_updated' : 'product_added'}`);
+}
+
+export async function toggleProductAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = validId(str(fd, 'id'));
+  if (!id) redirect('/admin/products?err=invalid_product');
+
+  const { data, error } = await supabase.from('products').select('is_active').eq('id', id).maybeSingle();
+  if (error || !data) redirect('/admin/products?err=product_not_found');
+
+  const upd = await supabase.from('products').update({ is_active: !data.is_active }).eq('id', id);
+  if (upd.error) redirect('/admin/products?err=db_error');
+
+  revalidateEverything();
+  redirect('/admin/products?ok=product_status');
+}
+
+export async function deleteProductAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = validId(str(fd, 'id'));
+  if (!id) redirect('/admin/products?err=invalid_product');
+
+  const { data } = await supabase.from('products').select('image').eq('id', id).maybeSingle();
+  if (!data) redirect('/admin/products?err=product_not_found');
+
+  // variations are removed by ON DELETE CASCADE
+  const del = await supabase.from('products').delete().eq('id', id);
+  if (del.error) redirect('/admin/products?err=db_error');
+  await deleteImage(supabase, data.image);
+
+  revalidateEverything();
+  redirect('/admin/products?ok=product_deleted');
+}
+
+/* =====================================================================
+ * Categories (a category that still has products cannot be deleted)
+ * ===================================================================== */
+
+export interface CategoryFormState {
+  errors: string[];
+  values?: { category_name: string; description: string };
+  seq: number;
+}
+
+export async function saveCategoryAction(prev: CategoryFormState, fd: FormData): Promise<CategoryFormState> {
+  const { supabase } = await requireAdmin();
+  const isEdit = str(fd, 'action') === 'edit';
+  const id = validId(str(fd, 'id'));
+  const name = str(fd, 'category_name').trim();
+  const desc = str(fd, 'description').trim();
+  const errors: string[] = [];
+
+  if (name === '' || strLen(name) > 100) errors.push('Category name is required (max 100 characters).');
+  if (isEdit && !id) errors.push('Invalid category.');
+  if (!errors.length) {
+    // Name must be unique
+    let q = supabase.from('categories').select('id', { count: 'exact', head: true }).eq('category_name', name);
+    if (isEdit && id) q = q.neq('id', id);
+    const { count } = await q;
+    if (count) errors.push('A category with this name already exists.');
+  }
+
+  const fail = (errs: string[]): CategoryFormState => ({
+    errors: errs,
+    values: { category_name: name, description: desc },
+    seq: prev.seq + 1,
+  });
+  if (errors.length) return fail(errors);
+
+  const res = isEdit
+    ? await supabase.from('categories').update({ category_name: name, description: desc }).eq('id', id!)
+    : await supabase.from('categories').insert({ category_name: name, description: desc });
+  if (res.error) {
+    return fail([res.error.code === '23505' ? 'A category with this name already exists.' : 'Database error. Please try again.']);
+  }
+
+  revalidateEverything();
+  redirect(`/admin/categories?ok=${isEdit ? 'category_updated' : 'category_added'}`);
+}
+
+export async function deleteCategoryAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = validId(str(fd, 'id'));
+  if (!id) redirect('/admin/categories?err=invalid_category');
+
+  const { count } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('category_id', id);
+  if (count && count > 0) redirect('/admin/categories?err=category_has_products');
+
+  const del = await supabase.from('categories').delete().eq('id', id);
+  if (del.error) {
+    redirect(`/admin/categories?err=${del.error.code === '23503' ? 'category_has_products' : 'db_error'}`);
+  }
+
+  revalidateEverything();
+  redirect('/admin/categories?ok=category_deleted');
+}
+
+/* =====================================================================
+ * Settings
+ * ===================================================================== */
+
+export interface SettingsFormState {
+  errors: string[];
+  values?: Record<string, string>;
+  seq: number;
+}
+
+export async function saveSettingsAction(prev: SettingsFormState, fd: FormData): Promise<SettingsFormState> {
+  const { supabase } = await requireAdmin();
+  const vals: Record<string, string> = {};
+  for (const f of SETTINGS_FIELDS) vals[f.key] = str(fd, f.key).trim();
+  const errors: string[] = [];
+
+  if (vals.business_name === '') errors.push('Business name is required.');
+  const wa = normaliseWhatsApp(vals.whatsapp_number);
+  if (!wa) errors.push('Enter a valid WhatsApp number with country code, e.g. 60123456789.');
+  else vals.whatsapp_number = wa;
+  if (Object.values(vals).some((x) => strLen(x) > 2000)) errors.push('One of the fields is too long.');
+
+  if (errors.length) return { errors, values: vals, seq: prev.seq + 1 };
+
+  const { error } = await supabase
+    .from('settings')
+    .upsert(
+      Object.entries(vals).map(([setting_key, setting_value]) => ({ setting_key, setting_value })),
+      { onConflict: 'setting_key' },
+    );
+  if (error) return { errors: ['Database error. Please try again.'], values: vals, seq: prev.seq + 1 };
+
+  revalidateEverything();
+  redirect('/admin/settings?ok=settings_saved');
+}

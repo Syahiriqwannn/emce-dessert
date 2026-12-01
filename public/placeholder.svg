@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#dcebdf"/>
+  <g fill="none" stroke="#1f4d36" stroke-opacity=".12" stroke-width="3">
+    <path d="M90 120q20-30 40 0t-10 40h-40z"/><path d="M640 90q20-30 40 0t-10 40h-40z"/>
+    <path d="M110 470q20-30 40 0t-10 40h-40z"/><path d="M660 450q20-30 40 0t-10 40h-40z"/>
+  </g>
+  <circle cx="400" cy="290" r="150" fill="#faf6ec" stroke="#1f4d36" stroke-width="8"/>
+  <text x="400" y="315" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="92" fill="#1f4d36">Emcè</text>
+  <text x="400" y="360" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" letter-spacing="9" fill="#1f4d36">DESSERT</text>
+  <text x="400" y="520" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" letter-spacing="4" fill="#1f4d36" fill-opacity=".6">PHOTO COMING SOON</text>
+</svg>

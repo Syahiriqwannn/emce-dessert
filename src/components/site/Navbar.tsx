@@ -1,0 +1,109 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { cartCount, onCartChange } from '@/lib/cart';
+
+export default function Navbar({ waHref }: { waHref: string }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [count, setCount] = useState(0);
+  const linksRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+
+  // Cart badge
+  useEffect(() => {
+    const update = () => setCount(cartCount());
+    update();
+    return onCartChange(update);
+  }, []);
+
+  // Navbar shadow after scrolling
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Mobile menu: close on Escape, outside click, or resize to desktop
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onClick = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!linksRef.current?.contains(t) && !toggleRef.current?.contains(t)) setOpen(false);
+    };
+    const onResize = () => window.innerWidth > 960 && setOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onClick);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onClick);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [open]);
+
+  const active = (key: string) => {
+    switch (key) {
+      case 'home': return pathname === '/';
+      case 'products': return pathname.startsWith('/products');
+      default: return pathname === '/' + key;
+    }
+  };
+  const item = (key: string, href: string, label: string) => (
+    <Link className={active(key) ? 'active' : undefined} href={href} onClick={() => setOpen(false)}>
+      {label}
+    </Link>
+  );
+
+  return (
+    <header className={`navbar${scrolled ? ' scrolled' : ''}`} id="navbar">
+      <div className="container nav-inner">
+        <Link className="logo" href="/">
+          <span className="logo-main">Emcè</span>
+          <span className="logo-sub">Dessert</span>
+        </Link>
+        <button
+          ref={toggleRef}
+          className={`nav-toggle${open ? ' open' : ''}`}
+          id="navToggle"
+          aria-label="Toggle menu"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <span></span><span></span><span></span>
+        </button>
+        <nav ref={linksRef} className={`nav-links${open ? ' open' : ''}`} id="navLinks">
+          {item('home', '/', 'Home')}
+          {item('products', '/products', 'Products')}
+          <Link href="/#categories" onClick={() => setOpen(false)}>Categories</Link>
+          {item('about', '/about', 'About Us')}
+          {item('contact', '/contact', 'Contact')}
+          <Link
+            className={`nav-cart${active('cart') ? ' active' : ''}`}
+            href="/cart"
+            title="Your cart"
+            onClick={() => setOpen(false)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="9" cy="21" r="1.2" /><circle cx="19" cy="21" r="1.2" />
+              <path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.5L22 7H6" />
+            </svg>
+            Cart <span className="cart-count" id="cartCount" hidden={count < 1}>{count}</span>
+          </Link>
+          {/* plain <a>: the admin area has its own root layout + stylesheet */}
+          <a className="nav-admin" href="/admin/login" title="Admin login (staff only)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+            Admin
+          </a>
+          <a className="btn btn-wa btn-sm nav-cta" target="_blank" rel="noopener" href={waHref}>WhatsApp</a>
+        </nav>
+      </div>
+    </header>
+  );
+}

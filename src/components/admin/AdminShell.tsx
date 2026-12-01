@@ -1,0 +1,57 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { logoutAction } from '@/app/(admin)/admin/actions';
+
+const NAV = [
+  { key: 'dashboard', href: '/admin', label: 'Dashboard', icon: '📊' },
+  { key: 'products', href: '/admin/products', label: 'Products', icon: '🍰' },
+  { key: 'categories', href: '/admin/categories', label: 'Categories', icon: '🗂️' },
+  { key: 'settings', href: '/admin/settings', label: 'Settings', icon: '⚙️' },
+];
+
+function pageInfo(path: string): { key: string; title: string } {
+  if (path === '/admin') return { key: 'dashboard', title: 'Dashboard' };
+  if (path === '/admin/products/new') return { key: 'products', title: 'Add Product' };
+  if (/^\/admin\/products\/[^/]+\/edit$/.test(path)) return { key: 'products', title: 'Edit Product' };
+  if (path.startsWith('/admin/products')) return { key: 'products', title: 'Products' };
+  if (path.startsWith('/admin/categories')) return { key: 'categories', title: 'Categories' };
+  if (path.startsWith('/admin/settings')) return { key: 'settings', title: 'Website Settings' };
+  return { key: '', title: 'Admin' };
+}
+
+/** Sidebar + top bar (replaces admin-header.php / admin-footer.php). */
+export default function AdminShell({ userLabel, children }: { userLabel: string; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const { key, title } = pageInfo(pathname);
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  return (
+    <>
+      <aside className={`sidebar${open ? ' open' : ''}`} id="sidebar">
+        <div className="sb-logo"><span>Emcè</span><small>Admin</small></div>
+        <nav>
+          {NAV.map((n) => (
+            <Link key={n.key} href={n.href} className={key === n.key ? 'active' : ''}>
+              {n.icon} {n.label}
+            </Link>
+          ))}
+          <a href="/" target="_blank" rel="noopener">🌐 View Website</a>
+        </nav>
+        <form action={logoutAction} className="sb-logout">
+          <button type="submit">🚪 Logout ({userLabel})</button>
+        </form>
+      </aside>
+      <div className="admin-main">
+        <header className="topbar">
+          <button className="menu-btn" onClick={() => setOpen((o) => !o)} aria-label="Menu">☰</button>
+          <h1>{title}</h1>
+        </header>
+        <div className="admin-content">{children}</div>
+      </div>
+    </>
+  );
+}

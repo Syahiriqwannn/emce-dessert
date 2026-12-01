@@ -1,0 +1,145 @@
+/* =========================================================
+   EMCÈ DESSERT - admin dashboard styles
+   ========================================================= */
+:root{--green:#1f4d36;--green-dark:#133524;--green-mid:#2e6b4a;--soft:#dcebdf;--cream:#faf6ec;--beige:#efe5d0;--ink:#26332b;--muted:#6b766e;--red:#b83a3a;--radius:14px;--shadow:0 4px 18px rgba(19,53,36,.08)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{overflow-x:hidden;font-family:'Poppins','Segoe UI',system-ui,sans-serif;color:var(--ink);background:#f4f1e8;line-height:1.55;font-size:.93rem}
+a{color:var(--green);text-decoration:none}
+h1,h2{font-family:'Playfair Display',Georgia,serif;color:var(--green-dark)}
+h2{font-size:1.2rem;margin-bottom:.8rem}
+img{max-width:100%}
+
+/* Layout */
+.sidebar{position:fixed;inset:0 auto 0 0;width:240px;background:var(--green-dark);color:#fff;display:flex;flex-direction:column;padding:1.4rem 1rem;z-index:40;transition:transform .3s}
+.sb-logo{padding:0 .6rem 1.4rem;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:1rem}
+.sb-logo span{font:700 1.8rem 'Playfair Display',serif}.sb-logo small{display:block;letter-spacing:.3em;font-size:.65rem;text-transform:uppercase;opacity:.7}
+.sidebar nav{display:flex;flex-direction:column;gap:.2rem;flex:1}
+.sidebar nav a{color:rgba(255,255,255,.82);padding:.7rem .9rem;border-radius:10px;transition:.2s}
+.sidebar nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+.sidebar nav a.active{background:var(--cream);color:var(--green-dark);font-weight:600}
+.sb-logout button{width:100%;background:rgba(255,255,255,.1);color:#fff;border:0;padding:.7rem;border-radius:10px;cursor:pointer;font:inherit}
+.sb-logout button:hover{background:rgba(255,255,255,.2)}
+.admin-main{margin-left:240px;min-height:100vh}
+.topbar{display:flex;align-items:center;gap:1rem;background:#fff;padding:1rem 1.8rem;box-shadow:var(--shadow);position:sticky;top:0;z-index:20}
+.topbar h1{font-size:1.4rem}.menu-btn{display:none;background:none;border:0;font-size:1.6rem;cursor:pointer;color:var(--green)}
+.admin-content{padding:1.8rem}
+
+/* Cards, stats */
+.card{background:#fff;border-radius:var(--radius);padding:1.4rem;box-shadow:var(--shadow);margin-bottom:1.4rem}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:.6rem}.card-head h2{margin:0}
+.narrow{max-width:760px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1.2rem;margin-bottom:1.4rem}
+.stat-card{background:#fff;border-radius:var(--radius);padding:1.3rem;display:flex;align-items:center;gap:1rem;box-shadow:var(--shadow);border-left:5px solid var(--green)}
+.stat-icon{font-size:2rem;background:var(--soft);width:56px;height:56px;border-radius:14px;display:grid;place-items:center}
+.stat-num{font:700 1.9rem 'Playfair Display',serif;color:var(--green);line-height:1}.stat-label{font-size:.82rem;color:var(--muted)}
+
+/* Tables */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:.7rem;border-bottom:2px solid var(--beige)}
+td{padding:.7rem;border-bottom:1px solid #eee8d8;vertical-align:middle}
+tr:hover td{background:#fbf9f2}
+.thumb{width:54px;height:54px;object-fit:cover;border-radius:10px;background:var(--soft)}
+.actions{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}.actions form{display:inline}
+/* Action buttons in a table row: normal table cell + inner flex wrapper, so the row stays perfectly aligned */
+td.act-cell{vertical-align:middle;white-space:nowrap}
+.act-wrap{display:flex;align-items:center;gap:.4rem;flex-wrap:nowrap}
+.act-wrap form{display:block;margin:0}
+.act-wrap .btn{display:inline-block;white-space:nowrap}
+.muted{color:var(--muted)}
+.badge{display:inline-block;padding:.15rem .65rem;border-radius:999px;font-size:.72rem;font-weight:600}
+.badge.on{background:var(--soft);color:var(--green)}.badge.off{background:#f3dada;color:var(--red)}.badge.star{background:#f6ecd0;color:#8a6a1c}
+
+/* Forms */
+label{display:block;font-weight:500;font-size:.85rem;margin-bottom:1rem}
+input[type=text],input[type=password],input[type=number],input[type=file],select,textarea{display:block;width:100%;margin-top:.3rem;padding:.65rem .85rem;border:1.5px solid #d9d3c2;border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(31,77,54,.12)}
+label.check{display:flex;gap:.5rem;align-items:center;font-weight:400}
+label.check input{width:auto;margin:0;accent-color:var(--green)}
+.form-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:1.4rem;align-items:start}
+.form-grid .full{grid-column:1/-1}
+.row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.two-col{display:grid;grid-template-columns:1.5fr 1fr;gap:1.4rem;align-items:start}
+.preview{width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-bottom:1rem;background:var(--soft)}
+.var-row{display:grid;grid-template-columns:2fr 1fr auto;gap:.6rem;margin-bottom:.6rem;align-items:center}
+.var-row input{margin-top:0}
+.hint{font-size:.78rem;color:var(--muted);margin-bottom:.8rem}
+.form-actions{display:flex;gap:.6rem;flex-wrap:wrap}
+
+/* Buttons / alerts */
+.btn{display:inline-block;padding:.65rem 1.3rem;border-radius:10px;border:2px solid transparent;font:500 .9rem 'Poppins',sans-serif;cursor:pointer;transition:.2s;text-align:center}
+.btn-sm{padding:.4rem .8rem;font-size:.8rem;border-radius:8px}
+.btn-block{width:100%}
+.btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:var(--green-dark)}
+.btn-outline{border-color:var(--green);color:var(--green);background:transparent}.btn-outline:hover{background:var(--green);color:#fff}
+.btn-soft{background:var(--soft);color:var(--green)}.btn-soft:hover{background:#c8dfce}
+.btn-danger{background:#f3dada;color:var(--red)}.btn-danger:hover{background:var(--red);color:#fff}
+.alert{padding:.9rem 1.1rem;border-radius:12px;margin-bottom:1.2rem;font-weight:500}
+.alert ul{margin:.4rem 0 0 1.2rem;font-weight:400}
+.alert-success{background:var(--soft);color:var(--green-dark);border:1px solid #b9d6c2}
+.alert-error{background:#fae3e3;color:#7d2323;border:1px solid #efc2c2}
+
+/* Login */
+.login-body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:linear-gradient(135deg,var(--green-dark),var(--green-mid));padding:1rem}
+.login-card{background:#fff;width:min(400px,100%);padding:2.4rem 2rem;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.login-logo{text-align:center;color:var(--green);margin-bottom:.8rem}
+.login-logo span{font:700 2.6rem 'Playfair Display',serif;display:block;line-height:1}.login-logo small{letter-spacing:.4em;font-size:.7rem;text-transform:uppercase}
+.login-card h1{text-align:center;font-size:1.3rem;margin-bottom:1.2rem}
+.back-link{display:block;text-align:center;margin-top:1.1rem;font-size:.85rem;color:var(--muted)}
+
+/* Responsive */
+@media (max-width:960px){
+  .sidebar{transform:translateX(-100%)}.sidebar.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.35)}
+  .admin-main{margin-left:0}.menu-btn{display:block}
+  .form-grid,.two-col{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .admin-content{padding:1rem}.row-3{grid-template-columns:1fr}
+  .var-row{grid-template-columns:1fr 1fr auto}
+}
+
+/* Login note + password toggle */
+.login-note{display:flex;gap:.7rem;align-items:flex-start;background:#fbf4de;border:1px solid #ecdca8;border-left:5px solid #c8a96a;
+  color:#5b4a17;padding:.85rem 1rem;border-radius:12px;margin-bottom:1.2rem;font-size:.82rem;line-height:1.5}
+.login-note .ln-icon{font-size:1.25rem;line-height:1.2}
+.login-note p{margin:0}.login-note em{display:block;margin-top:.35rem;opacity:.85}
+.pw-wrap{position:relative;display:block}
+.pw-wrap input{padding-right:4.6rem}
+.pw-toggle{position:absolute;right:.4rem;top:50%;transform:translateY(-50%);margin-top:.15rem;background:var(--soft);color:var(--green);
+  border:0;border-radius:8px;padding:.35rem .7rem;font:500 .78rem 'Poppins',sans-serif;cursor:pointer}
+.pw-toggle:hover{background:#c8dfce}
+.login-card input{font-size:16px} /* stop iOS zoom */
+
+/* Extra responsive polish */
+@media (max-width:960px){.topbar{padding:.8rem 1rem}.topbar h1{font-size:1.2rem}}
+@media (max-width:640px){
+  .login-card{padding:1.8rem 1.3rem;border-radius:18px}
+  .card{padding:1.1rem}
+  .stats{grid-template-columns:1fr 1fr;gap:.8rem}
+  .stat-card{padding:.9rem;gap:.7rem}.stat-icon{width:44px;height:44px;font-size:1.5rem}.stat-num{font-size:1.5rem}
+  .form-actions .btn{flex:1 1 100%}
+  /* tables become stacked cards on phones */
+  table.responsive{min-width:0}
+  table.responsive thead{display:none}
+  table.responsive,table.responsive tbody,table.responsive tr,table.responsive td{display:block;width:100%}
+  table.responsive tr{border:1px solid #eee8d8;border-radius:12px;padding:.6rem .8rem;margin-bottom:.8rem;background:#fff}
+  table.responsive td{display:flex;justify-content:space-between;align-items:center;gap:1rem;border:0;padding:.35rem 0;text-align:right}
+  table.responsive td::before{content:attr(data-label);font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;text-align:left;flex-shrink:0}
+  table.responsive td.act-cell{display:block;padding-top:.6rem;white-space:normal;text-align:left}
+  table.responsive td.act-cell::before{display:none}
+  table.responsive .act-wrap{flex-wrap:wrap}
+  table.responsive tr:hover td{background:none}
+}
+@media (max-width:380px){.stats{grid-template-columns:1fr}}
+
+/* Price inputs: plain typeable text box (no up/down spinner) */
+input.price-input{text-align:left;font-variant-numeric:tabular-nums}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+
+/* Settings page: everything centred */
+.settings-form{margin-inline:auto;text-align:center}
+.settings-form label{text-align:center}
+.settings-form input[type=text],.settings-form textarea{text-align:center}
+.settings-form .hint{text-align:center}
+.settings-form .form-actions{justify-content:center}
