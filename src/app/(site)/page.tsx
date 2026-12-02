@@ -28,7 +28,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section" id="featured-products">
         <div className="container">
           <div className="section-head reveal">
             <span className="eyebrow dark">{t.home.favEyebrow}</span>
@@ -37,7 +37,9 @@ export default async function HomePage() {
           <div className="grid products-grid">
             {featured.map((p) => <ProductCard key={p.id} p={p} lang={lang} />)}
           </div>
-          <div className="center mt"><Link className="btn btn-primary" href="/products">{t.home.viewAll}</Link></div>
+          <div className="center mt">
+            <Link className="btn btn-primary btn-lg" href="/products">{t.home.viewAll} →</Link>
+          </div>
         </div>
       </section>
 

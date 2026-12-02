@@ -56,10 +56,23 @@ export default function Navbar({ waHref }: { waHref: string }) {
     }
   };
   const item = (key: string, href: string, label: string) => (
-    <Link className={active(key) ? 'active' : undefined} href={href} onClick={() => setOpen(false)}>
+    <Link className={active(key) ? 'active' : undefined} href={href} onClick={(e) => go(e, href)}>
       {label}
     </Link>
   );
+
+  /** Close the mobile menu; on the homepage, smooth-scroll to "/#section" links ourselves. */
+  const go = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    setOpen(false);
+    const hash = href.startsWith('/#') ? href.slice(1) : '';
+    if (!hash || pathname !== '/' || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    const el = document.querySelector(hash);
+    if (!el) return;
+    e.preventDefault();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    window.history.replaceState(null, '', hash);
+  };
 
   return (
     <header className={`navbar${scrolled ? ' scrolled' : ''}`} id="navbar">
@@ -80,8 +93,8 @@ export default function Navbar({ waHref }: { waHref: string }) {
         </button>
         <nav ref={linksRef} className={`nav-links${open ? ' open' : ''}`} id="navLinks">
           {item('home', '/', t.nav.home)}
-          {item('products', '/products', t.nav.products)}
-          <Link href="/#categories" onClick={() => setOpen(false)}>{t.nav.categories}</Link>
+          {item('products', '/#featured-products', t.nav.products)}
+          <Link href="/#categories" onClick={(e) => go(e, '/#categories')}>{t.nav.categories}</Link>
           {item('about', '/about', t.nav.about)}
           {item('contact', '/contact', t.nav.contact)}
           <Link
