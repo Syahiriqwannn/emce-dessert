@@ -372,7 +372,7 @@ img,svg{max-width:100%}
 .shop-cat-icon{font-size:1.4rem;line-height:1}
 .shop-cat-name{font-weight:600;font-size:.92rem}
 .shop-cat small{color:var(--muted);font-size:.75rem}
-#menu,#featured-products,#categories{scroll-margin-top:80px}
+#menu,#featured-products,#categories,#about-us,#contact{scroll-margin-top:80px}
 @media (max-width:900px){.shop-landing-inner{grid-template-columns:1fr;gap:1.8rem;padding:3rem 0}}
 
 /* ===== Multi-select variations + live cart panel ===== */

@@ -61,7 +61,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section" id="about-us">
         <div className="container split">
           <div className="split-art reveal"><div className="badge-circle"><span>Emcè</span><small>Dessert</small></div></div>
           <div className="reveal">

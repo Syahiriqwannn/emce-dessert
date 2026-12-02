@@ -95,8 +95,8 @@ export default function Navbar({ waHref }: { waHref: string }) {
           {item('home', '/', t.nav.home)}
           {item('products', '/#featured-products', t.nav.products)}
           <Link href="/#categories" onClick={(e) => go(e, '/#categories')}>{t.nav.categories}</Link>
-          {item('about', '/about', t.nav.about)}
-          {item('contact', '/contact', t.nav.contact)}
+          {item('about', '/#about-us', t.nav.about)}
+          {item('contact', '/#contact', t.nav.contact)}
           <Link
             className={`nav-cart${active('cart') ? ' active' : ''}`}
             href="/cart"
