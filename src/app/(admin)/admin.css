@@ -177,6 +177,8 @@ tr.row-total td{border-top:2px solid var(--beige);background:#fbf9f2}
 .order-items li{display:flex;justify-content:space-between;gap:1rem;padding:.3rem 0;font-size:.88rem}
 .order-total{display:flex;justify-content:space-between;gap:1rem;padding:.6rem 0;font-size:.85rem}
 .order-total strong{font:700 1.15rem var(--ff-head),Georgia,serif;color:var(--green)}
+.order-total.order-sub{padding:.15rem 0;color:var(--muted)}
+.order-meta a{color:var(--green);font-weight:600}
 .order-note{background:#fbf4de;border-radius:10px;padding:.5rem .7rem;font-size:.85rem;margin-bottom:.6rem}
 .order-actions{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
 .order-actions form{margin:0}

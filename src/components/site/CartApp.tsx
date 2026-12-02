@@ -1,5 +1,8 @@
 'use client';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { codFee, COD_RADIUS_KM, type LatLng } from '@/lib/delivery';
+import type { Pin } from './DeliveryMap';
 import { useEffect, useMemo, useState } from 'react';
 import { loadCart, saveCart, type CartLine } from '@/lib/cart';
 import { money } from '@/lib/format';
@@ -21,8 +24,14 @@ interface Line {
 interface Props {
   wa: string;
   areas: string[];
-  deliveryFee: string;
+  store: LatLng; // store origin for the delivery distance
 }
+
+// Leaflet needs the browser, so the map loads only on the client
+const DeliveryMap = dynamic(() => import('./DeliveryMap'), {
+  ssr: false,
+  loading: () => <div className="dmap-box dmap-loading" />,
+});
 
 const NAME_KEY = 'emce_customer_name';
 
@@ -42,7 +51,7 @@ const fmtTime = (v: string) => {
 };
 
 /** Cart page: review items, fill in order details, then send the order through WhatsApp. */
-export default function CartApp({ wa, areas, deliveryFee }: Props) {
+export default function CartApp({ wa, areas, store }: Props) {
   const { t, lang } = useT();
   const c = t.cart;
   const [sending, setSending] = useState(false);
@@ -58,6 +67,7 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [note, setNote] = useState('');
+  const [pin, setPin] = useState<Pin | null>(null);
   const [tried, setTried] = useState(false);
   const [minDate, setMinDate] = useState('');
 
@@ -145,8 +155,14 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
     name: name.trim() === '' ? c.errName : '',
     area: method === 'delivery' && areas.length > 0 && !area ? c.errArea : '',
     date: date === '' ? c.errDate : '',
+    pin: method === 'delivery' && !pin ? c.errPin : '',
   };
-  const valid = !errors.name && !errors.area && !errors.date;
+  const valid = !errors.name && !errors.area && !errors.date && !errors.pin;
+
+  // COD delivery fee from the pinned distance (delivery only)
+  const fee = method === 'delivery' && pin ? codFee(pin.km) : 0;
+  const grand = total + fee;
+  const kmText = pin ? `${pin.km.toFixed(1)} km` : '';
 
   const optText = (l: Line) => {
     const parts: string[] = [];
@@ -166,11 +182,17 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
       const opt = optText(l);
       msg += `${i + 1}. ${l.p!.name}${opt ? ' ' + opt : ''} x${l.it.qty} - ${price}\n`;
     });
-    msg += `\n${m.total}: ${money(total)}`;
+    if (fee) {
+      msg += `\n${m.subtotal}: ${money(total)}`;
+      msg += `\n${m.codFee} (${kmText}): ${money(fee)}`;
+    }
+    msg += `\n${m.total}: ${money(grand)}`;
     if (hasOnRequest) msg += ` ${m.excl}`;
-    if (method === 'delivery') msg += ` ${m.feeExcl}${deliveryFee ? ` (${deliveryFee})` : ''}`;
     msg += `\n\n${m.name}: ${name.trim()}`;
     msg += `\n${m.method}: ${method === 'delivery' ? `${c.delivery}${area ? ` - ${area}` : ''}` : c.pickup}`;
+    if (method === 'delivery' && pin) {
+      msg += `\n${m.location}: https://www.google.com/maps?q=${pin.lat.toFixed(6)},${pin.lng.toFixed(6)}`;
+    }
     msg += `\n${m.date}: ${fmtDate(date)}`;
     if (time) msg += `\n${m.time}: ${fmtTime(time)}`;
     const n = note.trim();
@@ -197,6 +219,7 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name, method, area: method === 'delivery' ? area : '', date, time, note, lang,
+          ...(method === 'delivery' && pin ? { lat: pin.lat, lng: pin.lng, distance_km: pin.km } : {}),
           items: lines.filter((l) => !l.bad).map((l) => ({
             pid: l.it.pid, vid: l.it.vid || 0, qty: l.it.qty, addons: l.it.addons ?? [],
           })),
@@ -290,7 +313,20 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
           <span>{c.items}</span>
           <span>{lines.filter((l) => !l.bad).reduce((a, l) => a + l.it.qty, 0)}</span>
         </div>
-        <div className="sum-row total"><span>{c.total}</span><span>{money(total)}</span></div>
+        {method === 'delivery' && (
+          <>
+            <div className="sum-row"><span>{c.subtotal}</span><span>{money(total)}</span></div>
+            <div className="sum-row">
+              <span>{c.distance}</span>
+              <span>{pin ? `${kmText}${pin.checking ? '…' : pin.road ? '' : ` (${c.straight})`}` : '—'}</span>
+            </div>
+            <div className="sum-row">
+              <span>{c.codFee}</span>
+              <span>{pin ? money(fee) : c.pinFirst}</span>
+            </div>
+          </>
+        )}
+        <div className="sum-row total"><span>{c.total}</span><span>{money(grand)}</span></div>
         {hasOnRequest && <p className="hint">{c.onRequestHint}</p>}
         {lines.some((l) => l.bad) && <p className="hint warn">{c.badHint}</p>}
 
@@ -340,8 +376,16 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
                 <input type="text" value={area} onChange={(e) => setArea(e.target.value)} />
               )}
               {showErr(errors.area)}
-              {deliveryFee && <span className="hint">{c.feeNote(deliveryFee)}</span>}
             </label>
+          )}
+
+          {method === 'delivery' && (
+            <div>
+              <span className="form-label">{c.pinTitle} *</span>
+              <DeliveryMap store={store} value={pin} onChange={setPin} />
+              {showErr(errors.pin)}
+              <span className="hint">{c.codRule(COD_RADIUS_KM)}</span>
+            </div>
           )}
 
           <div className="row2">

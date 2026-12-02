@@ -30,6 +30,10 @@ interface OrderRow {
   wanted_time: string | null;
   note: string | null;
   total: number;
+  lat?: number | null;
+  lng?: number | null;
+  distance_km?: number | null;
+  cod_fee?: number | null;
   has_price_on_request: boolean;
   status: OrderStatus;
   order_items: {
@@ -103,6 +107,11 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                   {o.wanted_date && (
                     <span>📅 {formatDate(o.wanted_date)}{o.wanted_time ? ` · ${o.wanted_time}` : ''}</span>
                   )}
+                  {o.lat != null && o.lng != null && (
+                    <a href={`https://www.google.com/maps?q=${o.lat},${o.lng}`} target="_blank" rel="noopener">
+                      📍 Pinned location{o.distance_km != null ? ` · ${Number(o.distance_km).toFixed(1)} km` : ''}
+                    </a>
+                  )}
                 </div>
 
                 <ul className="order-items">
@@ -117,10 +126,24 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
                     </li>
                   ))}
                 </ul>
-                <div className="order-total">
-                  <span>Total{o.has_price_on_request ? ' (excl. price-on-request items)' : ''}{o.method === 'delivery' ? ' + delivery fee' : ''}</span>
-                  <strong>{money(Number(o.total))}</strong>
-                </div>
+                {Number(o.cod_fee) > 0 ? (
+                  <>
+                    <div className="order-total order-sub"><span>Items</span><span>{money(Number(o.total))}</span></div>
+                    <div className="order-total order-sub">
+                      <span>COD delivery fee{o.distance_km != null ? ` (${Number(o.distance_km).toFixed(1)} km)` : ''}</span>
+                      <span>{money(Number(o.cod_fee))}</span>
+                    </div>
+                    <div className="order-total">
+                      <span>Total{o.has_price_on_request ? ' (excl. price-on-request items)' : ''}</span>
+                      <strong>{money(Number(o.total) + Number(o.cod_fee))}</strong>
+                    </div>
+                  </>
+                ) : (
+                  <div className="order-total">
+                    <span>Total{o.has_price_on_request ? ' (excl. price-on-request items)' : ''}{o.method === 'delivery' ? ' + delivery fee' : ''}</span>
+                    <strong>{money(Number(o.total))}</strong>
+                  </div>
+                )}
                 {o.note && <p className="order-note">📝 {o.note}</p>}
 
                 <div className="order-actions">

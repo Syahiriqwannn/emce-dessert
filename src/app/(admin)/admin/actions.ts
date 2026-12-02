@@ -18,6 +18,7 @@ import { validId } from '@/lib/format';
 import { cleanPrice, normaliseWhatsApp, priceOk, strLen, toPrice } from '@/lib/validate';
 import type { PriceType } from '@/lib/types';
 import { SETTINGS_FIELDS } from './settings-fields';
+import { validLat, validLng } from '@/lib/delivery';
 import { optimiseImage } from '@/lib/image-server';
 
 /** Make every public + admin page show fresh data straight away. */
@@ -513,6 +514,17 @@ export async function saveSettingsAction(prev: SettingsFormState, fd: FormData):
   const wa = normaliseWhatsApp(vals.whatsapp_number);
   if (!wa) errors.push('Enter a valid WhatsApp number with country code, e.g. 60123456789.');
   else vals.whatsapp_number = wa;
+  // Store origin for the COD fee: both empty (= default) or both valid numbers
+  if (vals.store_lat !== '' || vals.store_lng !== '') {
+    const lat = Number(vals.store_lat);
+    const lng = Number(vals.store_lng);
+    if (vals.store_lat === '' || vals.store_lng === '' || !validLat(lat) || !validLng(lng)) {
+      errors.push('Store latitude/longitude must be valid numbers, e.g. 1.900000 and 102.960000 (or leave both empty).');
+    } else {
+      vals.store_lat = lat.toFixed(6);
+      vals.store_lng = lng.toFixed(6);
+    }
+  }
   if (Object.values(vals).some((x) => strLen(x) > 2000)) errors.push('One of the fields is too long.');
 
   if (errors.length) return { errors, values: vals, seq: prev.seq + 1 };

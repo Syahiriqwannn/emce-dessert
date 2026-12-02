@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createPublicClient } from '@/lib/supabase/public';
 import { validId } from '@/lib/format';
+import { validLat, validLng } from '@/lib/delivery';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,14 @@ export async function POST(request: NextRequest) {
 
   if (!name || !items.length) return NextResponse.json({ error: 'Missing details' }, { status: 400 });
 
-  const { data, error } = await createPublicClient().rpc('create_order', {
+  // Map pin (delivery only). The database re-checks the distance and sets the COD fee.
+  const lat = Number(body.lat);
+  const lng = Number(body.lng);
+  const km = Number(body.distance_km);
+  const hasPin = method === 'delivery' && body.lat != null && body.lng != null && validLat(lat) && validLng(lng);
+
+  const db = createPublicClient();
+  const base = {
     p_customer: name,
     p_method: method,
     p_area: str(body.area, 100) || null,
@@ -46,7 +54,15 @@ export async function POST(request: NextRequest) {
     p_note: str(body.note, 300) || null,
     p_lang: body.lang === 'en' ? 'en' : 'ms',
     p_items: items,
+  };
+  let { data, error } = await db.rpc('create_order', {
+    ...base,
+    p_lat: hasPin ? lat : null,
+    p_lng: hasPin ? lng : null,
+    p_distance_km: hasPin && Number.isFinite(km) && km >= 0 ? Math.min(km, 1000) : null,
   });
+  // Migration 004 not run yet: still save the order (without the pin)
+  if (error?.code === 'PGRST202') ({ data, error } = await db.rpc('create_order', base));
   if (error) return NextResponse.json({ error: 'Could not save order' }, { status: 422 });
 
   return NextResponse.json({ id: Number(data) });

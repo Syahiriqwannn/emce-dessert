@@ -2,6 +2,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { saveSettingsAction, type SettingsFormState } from '@/app/(admin)/admin/actions';
 import { SETTINGS_FIELDS } from '@/app/(admin)/admin/settings-fields';
+import { DEFAULT_STORE } from '@/lib/delivery';
 
 /** Website settings (business info, WhatsApp number, delivery, hours). */
 export default function SettingsForm({ initial, saved = false }: { initial: Record<string, string>; saved?: boolean }) {
@@ -48,7 +49,7 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
       kicker: 'Contact',
       title: 'Contact & Location',
       description: 'Keep your customer contact details current and easy to find.',
-      fields: ['whatsapp_number', 'business_location'],
+      fields: ['whatsapp_number', 'business_location', 'store_lat', 'store_lng'],
     },
     {
       id: 'operations',
@@ -89,7 +90,20 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
                     {f.type === 'textarea' ? (
                       <textarea id={`setting-${f.key}`} name={f.key} rows={3} defaultValue={vals[f.key] ?? ''} />
                     ) : (
-                      <input id={`setting-${f.key}`} type="text" name={f.key} defaultValue={vals[f.key] ?? ''} />
+                      <input
+                        id={`setting-${f.key}`}
+                        type="text"
+                        name={f.key}
+                        defaultValue={vals[f.key] ?? ''}
+                        inputMode={f.key === 'store_lat' || f.key === 'store_lng' ? 'decimal' : undefined}
+                        placeholder={f.key === 'store_lat' ? `${DEFAULT_STORE.lat} (default)` : f.key === 'store_lng' ? `${DEFAULT_STORE.lng} (default)` : undefined}
+                      />
+                    )}
+                    {f.key === 'store_lat' && (
+                      <p className="hint">
+                        On Google Maps, right-click your shop and click the numbers to copy them. Used for the COD fee:
+                        RM5 within 15 km, RM10 beyond. Leave empty to use the default.
+                      </p>
                     )}
                     {f.key === 'whatsapp_number' && (
                       <p className="hint">Use country code and number without “+” or spaces, for example 60123456789.</p>

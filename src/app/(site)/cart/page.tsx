@@ -3,6 +3,7 @@ import CartApp from '@/components/site/CartApp';
 import { getSettings } from '@/lib/data';
 import { setting, waNumber } from '@/lib/format';
 import { getT } from '@/lib/i18n-server';
+import { storeOrigin } from '@/lib/delivery';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ export default async function CartPage() {
       <section className="section">
         <div className="container">
           <div id="cartApp">
-            <CartApp wa={waNumber(s)} areas={areas} deliveryFee={setting(s, 'delivery_fee')} />
+            <CartApp wa={waNumber(s)} areas={areas} store={storeOrigin(s)} />
           </div>
         </div>
       </section>
