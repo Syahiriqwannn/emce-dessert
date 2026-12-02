@@ -183,54 +183,6 @@ async function deleteImage(supabase: SupabaseClient, name: string | null | undef
   }
 }
 
-/**
- * One-click "Optimise photos": re-compresses every product photo that is bigger
- * than ~350 KB. Each photo is saved under a NEW name (so browsers don't keep the
- * old cached file), the database is updated, then the old file is removed.
- */
-export async function optimiseAllImagesAction() {
-  const { supabase } = await requireAdmin();
-  const [prods, gallery] = await Promise.all([
-    supabase.from('products').select('id, image').not('image', 'is', null),
-    supabase.from('product_images').select('id, image'),
-  ]);
-  const jobs = [
-    ...(prods.data ?? []).map((r) => ({ table: 'products' as const, id: Number(r.id), image: r.image as string })),
-    ...(gallery.data ?? []).map((r) => ({ table: 'product_images' as const, id: Number(r.id), image: r.image as string })),
-  ].filter((j) => /^emce_\w+\.(jpg|png|webp)$/.test(j.image));
-
-  let done = 0;
-  let saved = 0;
-  for (const j of jobs) {
-    const { data: blob } = await supabase.storage.from(IMAGE_BUCKET).download(j.image);
-    if (!blob || blob.size < 350 * 1024) continue;
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const kind = sniffImage(bytes);
-    if (!kind) continue;
-    const small = await optimiseImage(bytes, kind.mime);
-    if (small.bytes.length >= bytes.length * 0.9) continue; // not worth it
-
-    const name = newImageName(small.ext);
-    const up = await supabase.storage.from(IMAGE_BUCKET).upload(name, small.bytes, {
-      contentType: small.mime,
-      cacheControl: '31536000',
-      upsert: false,
-    });
-    if (up.error) continue;
-    const upd = await supabase.from(j.table).update({ image: name }).eq('id', j.id);
-    if (upd.error) {
-      await deleteImage(supabase, name);
-      continue;
-    }
-    await deleteImage(supabase, j.image);
-    done++;
-    saved += bytes.length - small.bytes.length;
-  }
-
-  revalidateEverything();
-  redirect(`/admin/settings?ok=images_optimised&n=${done}&kb=${Math.round(saved / 1024)}`);
-}
-
 /* =====================================================================
  * Products
  * ===================================================================== */
@@ -267,13 +219,11 @@ export async function saveProductAction(prev: ProductFormState, fd: FormData): P
   // Existing product (image name comes from the DB, never from the form)
   let oldImage: string | null = null;
   let oldGallery: { id: number; image: string }[] = [];
-  let wasFeatured = false;
   if (isEdit) {
     const existing = id ? await getProduct(id, supabase) : null;
     if (!existing) redirect('/admin/products?err=product_not_found');
     oldImage = existing.image;
     oldGallery = existing.images.map((im) => ({ id: im.id, image: im.image }));
-    wasFeatured = existing.is_featured;
   }
   const galleryAdd = [...new Set(fd.getAll('gallery_add').map(String))].filter((n) => IMAGE_NAME.test(n)).slice(0, 12);
   const removeIds = fd.getAll('gallery_remove').map((x) => validId(String(x))).filter((x): x is number => !!x);
@@ -383,9 +333,6 @@ export async function saveProductAction(prev: ProductFormState, fd: FormData): P
       .insert(galleryAdd.map((name, i) => ({ product_id: productId, image: name, sort_order: (start + i) * 10 })));
   }
 
-  // 5) Newly featured products go to the end of the featured list
-  if (v.is_featured && !wasFeatured) await moveToEndOfFeatured(supabase, productId);
-
   revalidateEverything();
   redirect(`/admin/products?ok=${isEdit ? 'product_updated' : 'product_added'}`);
 }
@@ -453,44 +400,6 @@ export async function duplicateProductAction(fd: FormData) {
 
   revalidateEverything();
   redirect(`/admin/products/${newId}/edit?ok=product_duplicated`);
-}
-
-/* ---------- Featured order ---------- */
-
-async function featuredIds(supabase: SupabaseClient): Promise<number[]> {
-  const { data } = await supabase
-    .from('products')
-    .select('id')
-    .eq('is_featured', true)
-    .order('sort_order')
-    .order('id');
-  return (data ?? []).map((r) => Number(r.id));
-}
-
-/** Save the featured list as 10, 20, 30... in the given order. */
-async function saveFeaturedOrder(supabase: SupabaseClient, ids: number[]) {
-  await Promise.all(ids.map((pid, i) => supabase.from('products').update({ sort_order: (i + 1) * 10 }).eq('id', pid)));
-}
-
-async function moveToEndOfFeatured(supabase: SupabaseClient, productId: number) {
-  const ids = (await featuredIds(supabase)).filter((x) => x !== productId);
-  await saveFeaturedOrder(supabase, [...ids, productId]);
-}
-
-/** Move a featured product one place up or down on the homepage. */
-export async function moveFeaturedAction(fd: FormData) {
-  const { supabase } = await requireAdmin();
-  const id = validId(str(fd, 'id'));
-  const dir = str(fd, 'dir') === 'up' ? -1 : 1;
-  const ids = await featuredIds(supabase);
-  const i = id ? ids.indexOf(id) : -1;
-  const j = i + dir;
-  if (i >= 0 && j >= 0 && j < ids.length) {
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    await saveFeaturedOrder(supabase, ids);
-    revalidateEverything();
-  }
-  redirect('/admin/products#featured');
 }
 
 /* =====================================================================

@@ -1,41 +1,123 @@
 'use client';
-import { useActionState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { saveSettingsAction, type SettingsFormState } from '@/app/(admin)/admin/actions';
 import { SETTINGS_FIELDS } from '@/app/(admin)/admin/settings-fields';
 
 /** Website settings (business info, WhatsApp number, delivery, hours). */
-export default function SettingsForm({ initial }: { initial: Record<string, string> }) {
+export default function SettingsForm({ initial, saved = false }: { initial: Record<string, string>; saved?: boolean }) {
   const [state, formAction, pending] = useActionState<SettingsFormState, FormData>(saveSettingsAction, {
     errors: [],
     seq: 0,
   });
   const vals = state.values ?? initial;
+  const [dirty, setDirty] = useState(false);
+  const [justSaved, setJustSaved] = useState(saved);
+  // Fade the "Saved" badge after a few seconds
+  useEffect(() => {
+    if (!justSaved) return;
+    const t = setTimeout(() => setJustSaved(false), 4000);
+    return () => clearTimeout(t);
+  }, [justSaved]);
+  // Warn before leaving with unsaved edits
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  const hasErrors = state.errors.length > 0;
+  const status = pending
+    ? { cls: 'is-pending', text: 'Saving your changes…' }
+    : hasErrors
+      ? { cls: 'is-error', text: 'Not saved. Please fix the errors above.' }
+      : dirty
+        ? { cls: 'is-dirty', text: 'You have unsaved changes.' }
+        : justSaved
+          ? { cls: 'is-saved', text: '✓ All changes saved to your live storefront.' }
+          : { cls: '', text: 'Changes are saved to your live storefront.' };
+  const sections = [
+    {
+      id: 'brand',
+      kicker: 'Storefront',
+      title: 'Store & Brand Identity',
+      description: 'Set the name and message customers see across your storefront.',
+      fields: ['business_name', 'tagline', 'business_description'],
+    },
+    {
+      id: 'contact',
+      kicker: 'Contact',
+      title: 'Contact & Location',
+      description: 'Keep your customer contact details current and easy to find.',
+      fields: ['whatsapp_number', 'business_location'],
+    },
+    {
+      id: 'operations',
+      kicker: 'Operations',
+      title: 'Orders & Delivery',
+      description: 'Explain delivery coverage, fees, and when customers can collect orders.',
+      fields: ['delivery_areas', 'delivery_fee', 'delivery_time', 'opening_hours'],
+    },
+  ];
 
   return (
     <>
       {state.errors.length > 0 && (
-        <div className="alert alert-error">
+        <div className="alert alert-error" role="alert" aria-live="polite">
           <ul>{[...new Set(state.errors)].map((er) => <li key={er}>{er}</li>)}</ul>
         </div>
       )}
-      <form action={formAction} className="card narrow settings-form" key={state.seq}>
-        {SETTINGS_FIELDS.map((f) => (
-          <div key={f.key}>
-            <label>
-              {f.label}
-              {f.type === 'textarea' ? (
-                <textarea name={f.key} rows={3} defaultValue={vals[f.key] ?? ''} />
-              ) : (
-                <input type="text" name={f.key} defaultValue={vals[f.key] ?? ''} />
-              )}
-            </label>
-            {f.key === 'whatsapp_number' && (
-              <p className="hint">Format: country code + number, no &quot;+&quot; or spaces. Example: 60123456789</p>
-            )}
-          </div>
+      <form
+        action={formAction}
+        className="settings-layout"
+        key={state.seq}
+        onInput={() => { setDirty(true); setJustSaved(false); }}
+        onSubmit={() => setDirty(false)}
+      >
+        {sections.map((section) => (
+          <section className="card settings-card" key={section.id} aria-labelledby={`settings-${section.id}`}>
+            <header className="settings-card-head">
+              <span className="settings-kicker">{section.kicker}</span>
+              <h2 id={`settings-${section.id}`}>{section.title}</h2>
+              <p>{section.description}</p>
+            </header>
+            <div className="settings-fields">
+              {section.fields.map((key) => {
+                const f = SETTINGS_FIELDS.find((field) => field.key === key)!;
+                return (
+                  <div key={f.key} className={`settings-field${f.type === 'textarea' ? ' settings-field-wide' : ''}`}>
+                    <label htmlFor={`setting-${f.key}`}>{f.label}</label>
+                    {f.type === 'textarea' ? (
+                      <textarea id={`setting-${f.key}`} name={f.key} rows={3} defaultValue={vals[f.key] ?? ''} />
+                    ) : (
+                      <input id={`setting-${f.key}`} type="text" name={f.key} defaultValue={vals[f.key] ?? ''} />
+                    )}
+                    {f.key === 'whatsapp_number' && (
+                      <p className="hint">Use country code and number without “+” or spaces, for example 60123456789.</p>
+                    )}
+                    {f.key === 'delivery_areas' && <p className="hint">Separate each service area with a comma.</p>}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         ))}
-        <div className="form-actions">
-          <button className="btn btn-primary" type="submit" disabled={pending}>Save Settings</button>
+        <section className="card settings-card settings-security" aria-labelledby="settings-security-title">
+          <header className="settings-card-head">
+            <span className="settings-kicker">Security</span>
+            <h2 id="settings-security-title">Admin Security</h2>
+            <p>Update your administrator password to keep your account secure.</p>
+          </header>
+          <div className="settings-security-action">
+            <span className="settings-security-icon" aria-hidden="true">🔒</span>
+            <div><strong>Password</strong><p className="hint">Change the password used to sign in to the admin panel.</p></div>
+            <a className="btn btn-outline btn-sm" href="/admin/reset-password">Change Password</a>
+          </div>
+        </section>
+        <div className={`settings-savebar ${status.cls}`}>
+          <p className="settings-status" role="status" aria-live="polite">{status.text}</p>
+          <button className="btn btn-primary" type="submit" disabled={pending}>
+            {pending ? <><span className="settings-spinner" aria-hidden="true" /> Saving…</> : 'Save Settings'}
+          </button>
         </div>
       </form>
     </>

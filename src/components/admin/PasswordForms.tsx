@@ -69,7 +69,9 @@ export function ForgotPasswordForm({ linkError }: { linkError: boolean }) {
   );
 }
 
-function PasswordInput({ name, label, autoFocus }: { name: string; label: string; autoFocus?: boolean }) {
+function PasswordInput({
+  name, label, autoFocus, onValue,
+}: { name: string; label: string; autoFocus?: boolean; onValue?: (v: string) => void }) {
   const [show, setShow] = useState(false);
   return (
     <label>
@@ -83,6 +85,7 @@ function PasswordInput({ name, label, autoFocus }: { name: string; label: string
           maxLength={72}
           autoComplete="new-password"
           autoFocus={autoFocus}
+          onChange={(e) => onValue?.(e.target.value)}
         />
         <button
           type="button"
@@ -91,7 +94,20 @@ function PasswordInput({ name, label, autoFocus }: { name: string; label: string
           aria-pressed={show}
           onClick={() => setShow((s) => !s)}
         >
-          {show ? 'Hide' : 'Show'}
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            {show ? (
+              <>
+                <path d="M3 3l18 18" />
+                <path d="M10.6 10.6a2 2 0 002.8 2.8" />
+                <path d="M9.9 5.2A10.7 10.7 0 0112 5c5.2 0 8.6 4.2 9.5 6-.4.8-1.3 2.1-2.7 3.3M6.2 6.2C4.3 7.4 3 9.2 2.5 11c.9 1.8 4.3 6 9.5 6 1 0 2-.2 2.8-.5" />
+              </>
+            ) : (
+              <>
+                <path d="M2.5 12s3.4-7 9.5-7 9.5 7 9.5 7-3.4 7-9.5 7-9.5-7-9.5-7z" />
+                <circle cx="12" cy="12" r="2.5" />
+              </>
+            )}
+          </svg>
         </button>
       </span>
     </label>
@@ -101,6 +117,8 @@ function PasswordInput({ name, label, autoFocus }: { name: string; label: string
 /** Step 2: set the new password (also used for "Change password" while logged in). */
 export function ResetPasswordForm({ email, done }: { email: string; done: boolean }) {
   const [state, action, pending] = useActionState<ResetState, FormData>(resetPasswordAction, { error: '' });
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
 
   if (done) {
     return (
@@ -119,8 +137,13 @@ export function ResetPasswordForm({ email, done }: { email: string; done: boolea
       <h1>Set New Password</h1>
       <p className="hint center-text">For <strong>{email}</strong></p>
       {state.error && <div className="alert alert-error">{state.error}</div>}
-      <PasswordInput name="password" label="New password (min. 8 characters)" autoFocus />
-      <PasswordInput name="confirm" label="Type it again" />
+      <PasswordInput name="password" label="New password (min. 8 characters)" autoFocus onValue={setPw} />
+      <PasswordInput name="confirm" label="Type it again" onValue={setPw2} />
+      {pw2 !== '' && (
+        <p className={`pw-match ${pw === pw2 && pw.length >= 8 ? 'ok' : 'bad'}`} aria-live="polite">
+          {pw !== pw2 ? 'Passwords do not match yet.' : pw.length < 8 ? 'Use at least 8 characters.' : '✓ Passwords match.'}
+        </p>
+      )}
       <button className="btn btn-primary btn-block" type="submit" disabled={pending}>
         {pending ? 'Saving…' : 'Save new password'}
       </button>

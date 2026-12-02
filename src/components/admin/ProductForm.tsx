@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useCallback, useEffect, useRef, useState } from 'react';
 import { saveProductAction, type ProductFormState, type ProductFormValues } from '@/app/(admin)/admin/actions';
-import { productImage } from '@/lib/format';
+import { money, priceLabel, productImage, strimwidth } from '@/lib/format';
+import type { PriceType } from '@/lib/types';
 import GalleryEditor from './GalleryEditor';
 import { compressImage } from '@/lib/compress-image';
 
@@ -33,6 +34,28 @@ const priceInputProps = {
     const el = e.currentTarget;
     setTimeout(() => el.select(), 0);
   },
+};
+
+/** What the live preview shows (read from the form as you type). */
+interface Snap {
+  name: string;
+  category: string;
+  description: string;
+  price: string;
+  priceType: PriceType;
+  active: boolean;
+  featured: boolean;
+  variations: { name: string; price: number }[];
+  addons: { name: string; price: number }[];
+}
+
+const pairs = (fd: FormData, n: string, p: string) => {
+  const names = fd.getAll(n).map(String);
+  const prices = fd.getAll(p).map(String);
+  return names
+    .map((name, i) => ({ name: name.trim(), raw: (prices[i] ?? '').trim(), price: Number(prices[i]) }))
+    .filter((r) => r.name !== '' && r.raw !== '' && Number.isFinite(r.price))
+    .map(({ name, price }) => ({ name, price }));
 };
 
 let rowSeq = 0;
@@ -83,6 +106,41 @@ function ProductFields({
   );
   const [preview, setPreview] = useState(productImage(d.image));
 
+  // ---- live preview ----
+  const formRef = useRef<HTMLFormElement>(null);
+  const catName = (id: string) => categories.find((c) => String(c.id) === id)?.category_name ?? 'Category';
+  const [snap, setSnap] = useState<Snap>(() => ({
+    name: d.product_name,
+    category: catName(d.category_id),
+    description: d.description,
+    price: d.price,
+    priceType: d.price_type,
+    active: d.is_active,
+    featured: d.is_featured,
+    variations: d.variations.map((v) => ({ name: v.variation_name, price: Number(v.variation_price) })),
+    addons: d.addons.map((a) => ({ name: a.addon_name, price: Number(a.addon_price) })),
+  }));
+  const readForm = useCallback(() => {
+    const f = formRef.current;
+    if (!f) return;
+    const fd = new FormData(f);
+    const g = (k: string) => String(fd.get(k) ?? '');
+    setSnap({
+      name: g('product_name').trim(),
+      category: catName(g('category_id')),
+      description: g('description').trim(),
+      price: g('price'),
+      priceType: (g('price_type') || 'fixed') as PriceType,
+      active: g('is_active') !== '0',
+      featured: g('is_featured') === '1',
+      variations: pairs(fd, 'var_name', 'var_price'),
+      addons: pairs(fd, 'addon_name', 'addon_price'),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories]);
+  // removing a row doesn't fire an input event
+  useEffect(() => { readForm(); }, [rows, addonRows, readForm]);
+
   useEffect(() => () => {
     if (preview.startsWith('blob:')) URL.revokeObjectURL(preview);
   }, [preview]);
@@ -111,7 +169,7 @@ function ProductFields({
   };
 
   return (
-    <form action={action} className="form-grid">
+    <form action={action} className="form-grid" ref={formRef} onInput={readForm} onChange={readForm}>
       {productId !== null && <input type="hidden" name="id" value={productId} />}
 
       <div className="card">
@@ -150,6 +208,8 @@ function ProductFields({
           </select>
         </label>
       </div>
+
+      <LivePreview snap={snap} image={preview} />
 
       <div className="card">
         <h2>Product Image</h2>
@@ -233,5 +293,53 @@ function ProductFields({
         <Link className="btn btn-outline" href="/admin/products">Cancel</Link>
       </div>
     </form>
+  );
+}
+
+/** Live card + detail preview, styled like the public product card. */
+function LivePreview({ snap, image }: { snap: Snap; image: string }) {
+  const price = snap.price.trim() === '' ? null : Number(snap.price);
+  const label = priceLabel({
+    price: price !== null && Number.isFinite(price) ? price : null,
+    price_type: snap.priceType,
+    variations: snap.variations.map((v, i) => ({ id: i, variation_name: v.name, variation_price: v.price })) as never,
+  });
+  return (
+    <aside className="card pp-wrap" aria-label="Live preview">
+      <div className="card-head">
+        <h2>Live Preview</h2>
+        <span className="pp-tag">Updates as you type</span>
+      </div>
+      <article className={`pp-card${snap.active ? '' : ' is-na'}`}>
+        <div className="pp-img">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image} alt="" />
+          {!snap.active && <span className="pp-badge">Sold Out</span>}
+          {snap.featured && <span className="pp-star">★ Featured</span>}
+        </div>
+        <div className="pp-body">
+          <span className="pp-pill">{snap.category}</span>
+          <h3>{snap.name || 'Product name'}</h3>
+          <p className="pp-desc">{strimwidth(snap.description, 95) || 'Short description shows here.'}</p>
+          <div className="pp-price">{label}</div>
+        </div>
+      </article>
+      {(snap.variations.length > 0 || snap.addons.length > 0) && (
+        <div className="pp-detail">
+          {snap.variations.length > 0 && (
+            <>
+              <h4>Sizes &amp; variations</h4>
+              <ul>{snap.variations.map((v, i) => <li key={i}><span>{v.name}</span><b>{money(v.price)}</b></li>)}</ul>
+            </>
+          )}
+          {snap.addons.length > 0 && (
+            <>
+              <h4>Add-ons</h4>
+              <ul>{snap.addons.map((a, i) => <li key={i}><span>{a.name}</span><b>+{money(a.price)}</b></li>)}</ul>
+            </>
+          )}
+        </div>
+      )}
+    </aside>
   );
 }

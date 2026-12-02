@@ -48,6 +48,7 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
   const [sending, setSending] = useState(false);
   const [cart, setCart] = useState<CartLine[] | null>(null);
   const [info, setInfo] = useState<Record<number, CartProduct>>({});
+  const [sel, setSel] = useState<number[]>([]); // selected line indexes (multi-select)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   // Order details
@@ -88,9 +89,10 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
       .catch(() => setStatus('error'));
   }, []);
 
-  const update = (next: CartLine[]) => {
+  const update = (next: CartLine[], keepSel = false) => {
     saveCart(next);
     setCart([...next]);
+    if (!keepSel) setSel([]); // indexes shift after removals
   };
 
   const { lines, total, hasOnRequest, orderable } = useMemo(() => {
@@ -210,18 +212,37 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
     setSending(false);
   };
 
-  const inc = (i: number) => update(cart.map((x, k) => (k === i ? { ...x, qty: Math.min(99, x.qty + 1) } : x)));
-  const dec = (i: number) => update(cart.map((x, k) => (k === i ? { ...x, qty: Math.max(1, x.qty - 1) } : x)));
+  const inc = (i: number) => update(cart.map((x, k) => (k === i ? { ...x, qty: Math.min(99, x.qty + 1) } : x)), true);
+  const dec = (i: number) => update(cart.map((x, k) => (k === i ? { ...x, qty: Math.max(1, x.qty - 1) } : x)), true);
   const rm = (i: number) => update(cart.filter((_, k) => k !== i));
   const clear = () => {
     if (confirm(c.clearConfirm)) update([]);
   };
+  const toggleSel = (i: number) => setSel((s) => (s.includes(i) ? s.filter((x) => x !== i) : [...s, i]));
+  const allSel = sel.length === cart.length;
+  const toggleAll = () => setSel(allSel ? [] : cart.map((_, i) => i));
+  const rmSelected = () => {
+    if (sel.length && confirm(c.removeSelectedConfirm(sel.length))) update(cart.filter((_, k) => !sel.includes(k)));
+  };
+  const selBox = (i: number) => (
+    <label className="ci-check" title={c.select}>
+      <input type="checkbox" checked={sel.includes(i)} onChange={() => toggleSel(i)} aria-label={c.select} />
+    </label>
+  );
 
   const showErr = (msg: string) => (tried && msg ? <span className="field-err">{msg}</span> : null);
 
   return (
     <div className="cart-layout">
       <div className="cart-list">
+        <div className="cart-toolbar">
+          <label className="cart-selall">
+            <input type="checkbox" checked={allSel} onChange={toggleAll} /> {c.selectAll}
+          </label>
+          <button className="btn btn-outline btn-sm" type="button" disabled={!sel.length} onClick={rmSelected}>
+            {c.removeSelected(sel.length)}
+          </button>
+        </div>
         {lines.map((l) => {
           const pname = l.p ? l.p.name : c.unknown;
           const opt = l.v || l.extras.length ? (
@@ -233,7 +254,8 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
           const img = l.p ? <img src={l.p.image} alt="" /> : null;
           if (l.bad) {
             return (
-              <div key={l.idx} className="cart-item is-unavailable">
+              <div key={l.idx} className={`cart-item is-unavailable${sel.includes(l.idx) ? ' is-selected' : ''}`}>
+                {selBox(l.idx)}
                 <div className="ci-img">{img}</div>
                 <div className="ci-info"><strong>{pname}</strong>{opt}<span className="ci-bad">{l.bad}</span></div>
                 <button className="ci-remove" aria-label={c.remove} onClick={() => rm(l.idx)}>✕</button>
@@ -242,7 +264,8 @@ export default function CartApp({ wa, areas, deliveryFee }: Props) {
           }
           const onRequest = l.unit === null || l.unit === undefined;
           return (
-            <div key={l.idx} className="cart-item">
+            <div key={l.idx} className={`cart-item${sel.includes(l.idx) ? ' is-selected' : ''}`}>
+              {selBox(l.idx)}
               <Link className="ci-img" href={l.p!.url}>{img}</Link>
               <div className="ci-info">
                 <Link href={l.p!.url}><strong>{pname}</strong></Link>{opt}

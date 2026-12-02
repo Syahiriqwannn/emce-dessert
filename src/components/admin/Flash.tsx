@@ -8,8 +8,6 @@ export default function Flash({ flash }: { flash: { type: 'success' | 'error'; m
     const url = new URL(window.location.href);
     url.searchParams.delete('ok');
     url.searchParams.delete('err');
-    url.searchParams.delete('n');
-    url.searchParams.delete('kb');
     window.history.replaceState(null, '', url.pathname + url.search + url.hash);
   }, [flash]);
 
