@@ -11,7 +11,6 @@ import { redirect } from 'next/navigation';
 import { siteUrl } from '@/lib/site';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
-import { createServiceClient } from '@/lib/supabase/service';
 import { requireAdmin } from '@/lib/admin';
 import { getProduct } from '@/lib/data';
 import { IMAGE_BUCKET, MAX_UPLOAD_BYTES } from '@/lib/env';
@@ -577,68 +576,4 @@ export async function saveSettingsAction(prev: SettingsFormState, fd: FormData):
 
   revalidateEverything();
   redirect('/admin/settings?ok=settings_saved');
-}
-
-/* =====================================================================
- * Admin users (needs SUPABASE_SERVICE_ROLE_KEY on the server)
- * ===================================================================== */
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Find an existing login by email (the admin API has no email filter, so page through). */
-async function findAuthUserId(svc: NonNullable<ReturnType<typeof createServiceClient>>, email: string) {
-  for (let page = 1; page <= 20; page++) {
-    const { data, error } = await svc.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error) return null;
-    const hit = data.users.find((u) => u.email?.toLowerCase() === email);
-    if (hit) return hit.id;
-    if (data.users.length < 1000) return null;
-  }
-  return null;
-}
-
-/** Add an admin: creates the login (or reuses an existing one) and lists it in public.admins. */
-export async function addAdminAction(fd: FormData) {
-  await requireAdmin();
-  const svc = createServiceClient();
-  if (!svc) redirect('/admin/users?err=no_service_key');
-  const email = str(fd, 'email').trim().toLowerCase();
-  const password = str(fd, 'password');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) redirect('/admin/users?err=invalid_email');
-
-  let userId = await findAuthUserId(svc, email);
-  if (userId) {
-    const { data } = await svc.from('admins').select('user_id').eq('user_id', userId).maybeSingle();
-    if (data) redirect('/admin/users?err=admin_exists');
-  } else {
-    if (password.length < 8 || password.length > 72) redirect('/admin/users?err=weak_password');
-    const { data, error } = await svc.auth.admin.createUser({ email, password, email_confirm: true });
-    if (error || !data.user) redirect('/admin/users?err=db_error');
-    userId = data.user.id;
-  }
-  const { error } = await svc.from('admins').insert({ user_id: userId, email });
-  if (error) redirect('/admin/users?err=db_error');
-  revalidatePath('/admin/users');
-  redirect('/admin/users?ok=admin_added');
-}
-
-/** Remove an admin: deletes their login (which also removes them from public.admins). */
-export async function removeAdminAction(fd: FormData) {
-  const { user } = await requireAdmin();
-  const svc = createServiceClient();
-  if (!svc) redirect('/admin/users?err=no_service_key');
-  const id = str(fd, 'id');
-  if (!UUID.test(id)) redirect('/admin/users?err=db_error');
-  if (id === user.id) redirect('/admin/users?err=admin_self');
-  const { count } = await svc.from('admins').select('user_id', { count: 'exact', head: true });
-  if ((count ?? 0) <= 1) redirect('/admin/users?err=admin_last');
-
-  const { error } = await svc.auth.admin.deleteUser(id);
-  if (error) {
-    // Login couldn't be deleted: at least take away admin access
-    const { error: e2 } = await svc.from('admins').delete().eq('user_id', id);
-    if (e2) redirect('/admin/users?err=db_error');
-  }
-  revalidatePath('/admin/users');
-  redirect('/admin/users?ok=admin_removed');
 }

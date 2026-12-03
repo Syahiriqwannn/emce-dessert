@@ -43,7 +43,7 @@ npm run lint                   # ESLint (also runs on GitHub for every push, wit
 3. Add environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
 4. Deploy. `npm run build` does not need the database, so builds never fail because of Supabase.
 
-`SUPABASE_SERVICE_ROLE_KEY` is only needed for **Admin > Users** (adding / removing admin logins). Every other admin change runs as the logged-in admin, and RLS checks it. Add it as a server-only variable (never `NEXT_PUBLIC_`).
+`SUPABASE_SERVICE_ROLE_KEY` is **not** needed: every admin change runs as the logged-in admin, and RLS checks it.
 
 ## Routes
 

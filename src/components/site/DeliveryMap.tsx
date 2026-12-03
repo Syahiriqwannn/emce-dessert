@@ -15,13 +15,53 @@ interface Props {
   store: LatLng;
   value: Pin | null;
   onChange: (p: Pin) => void;
+  address?: string; // typed delivery address: the pin moves there automatically
 }
 
 const pinIcon = (emoji: string, cls: string) =>
   `<div class="dm-pin ${cls}"><span>${emoji}</span></div>`;
 
-/** Free OpenStreetMap map: tap / drag to pin the delivery spot, or use GPS. */
-export default function DeliveryMap({ store, value, onChange }: Props) {
+type PlaceFn = (p: LatLng, fly?: boolean) => void;
+type GeoState = 'idle' | 'searching' | 'found' | 'rough' | 'notfound';
+
+const sleep = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((res, rej) => {
+    const t = setTimeout(res, ms);
+    signal.addEventListener('abort', () => { clearTimeout(t); rej(new DOMException('aborted', 'AbortError')); });
+  });
+
+/**
+ * Address -> map point with OpenStreetMap Nominatim (free, Malaysia only).
+ * Full addresses with house numbers often aren't in the map, so if the whole
+ * address isn't found we drop the first part and try again (e.g. "No 19, Jalan X,
+ * Taman Y, 70400 Seremban" -> "Jalan X, Taman Y, ..." -> "Taman Y, ..."). Max 1 request/second.
+ */
+async function geocode(address: string, signal: AbortSignal): Promise<{ p: LatLng; exact: boolean } | null> {
+  const parts = address.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean);
+  const tries: string[] = [];
+  for (let i = 0; i < parts.length && tries.length < 4; i++) {
+    const q = parts.slice(i).join(', ');
+    if (q.length >= 4) tries.push(q);
+  }
+  // Last resort: the postcode area
+  const postcode = /\b\d{5}\b/.exec(address)?.[0];
+  if (postcode) tries.push(`${postcode}, Malaysia`);
+  for (let i = 0; i < tries.length; i++) {
+    if (i > 0) await sleep(1100, signal);
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=my&q=${encodeURIComponent(tries[i])}`;
+    const r = await fetch(url, { signal, headers: { 'Accept-Language': 'ms,en' } });
+    if (!r.ok) return null;
+    const d = (await r.json()) as { lat: string; lon: string }[];
+    if (d[0]) {
+      const p = { lat: Number(d[0].lat), lng: Number(d[0].lon) };
+      if (Number.isFinite(p.lat) && Number.isFinite(p.lng)) return { p, exact: i === 0 };
+    }
+  }
+  return null;
+}
+
+/** Free OpenStreetMap map: pin follows the typed address, or tap / drag / use GPS. */
+export default function DeliveryMap({ store, value, onChange, address = '' }: Props) {
   const { t } = useT();
   const c = t.cart;
   const box = useRef<HTMLDivElement>(null);
@@ -31,6 +71,40 @@ export default function DeliveryMap({ store, value, onChange }: Props) {
   const setPinRef = useRef<(p: LatLng) => void>(() => {});
   const [locating, setLocating] = useState(false);
   const [gpsErr, setGpsErr] = useState('');
+  const [geo, setGeo] = useState<GeoState>('idle');
+  const placeRef = useRef<PlaceFn | null>(null); // set once Leaflet has loaded
+  const pending = useRef<LatLng | null>(null); // address found before the map was ready
+  const lastQuery = useRef('');
+
+  /** Move the pin (and the view) to a point, then work out the distance + COD fee. */
+  const pinAt = (p: LatLng) => {
+    if (placeRef.current) placeRef.current(p, true);
+    else pending.current = p;
+    setPinRef.current(p);
+  };
+
+  // Typed address -> pin, 1.2 s after the customer stops typing
+  useEffect(() => {
+    const q = address.trim().replace(/\s+/g, ' ');
+    if (q.length < 8 || q === lastQuery.current) return;
+    const ac = new AbortController();
+    const timer = setTimeout(async () => {
+      setGeo('searching');
+      try {
+        const hit = await geocode(q, ac.signal);
+        lastQuery.current = q;
+        if (!hit) return setGeo('notfound');
+        pinAt(hit.p);
+        setGeo(hit.exact ? 'found' : 'rough');
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') setGeo('notfound');
+      }
+    }, 1200);
+    return () => {
+      clearTimeout(timer);
+      ac.abort();
+    };
+  }, [address]);
 
   // Pin -> straight-line distance now, road distance when OSRM answers
   setPinRef.current = (p: LatLng) => {
@@ -81,9 +155,14 @@ export default function DeliveryMap({ store, value, onChange }: Props) {
       m.on('click', (e) => {
         place(e.latlng);
         setPinRef.current({ lat: e.latlng.lat, lng: e.latlng.lng });
+        setGeo('idle');
       });
-      (m as LMap & { _place?: typeof place })._place = place;
+      placeRef.current = place;
       map.current = m;
+      if (pending.current) {
+        place(pending.current, true);
+        pending.current = null;
+      }
     })();
     return () => {
       cancelled = true;
@@ -91,6 +170,7 @@ export default function DeliveryMap({ store, value, onChange }: Props) {
       map.current?.remove();
       map.current = null;
       marker.current = null;
+      placeRef.current = null;
     };
     // the map is created once; later pins are handled imperatively
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -106,9 +186,8 @@ export default function DeliveryMap({ store, value, onChange }: Props) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocating(false);
-        const p = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        (map.current as (LMap & { _place?: (p: LatLng, fly?: boolean) => void }) | null)?._place?.(p, true);
-        setPinRef.current(p);
+        pinAt({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setGeo('idle');
       },
       () => {
         setLocating(false);
@@ -127,6 +206,11 @@ export default function DeliveryMap({ store, value, onChange }: Props) {
         </button>
       </div>
       <div ref={box} className="dmap-box" />
+      {geo !== 'idle' && (
+        <span className={`dmap-geo is-${geo}`} role="status" aria-live="polite">
+          {geo === 'searching' ? c.geoSearching : geo === 'found' ? c.geoFound : geo === 'rough' ? c.geoRough : c.geoNotFound}
+        </span>
+      )}
       {gpsErr && <span className="field-err">{gpsErr}</span>}
     </div>
   );

@@ -405,12 +405,3 @@ a.btn-block{display:block}
 .weekday-pick:hover span{border-color:#b7c8bb}
 .weekday-pick input:checked+span{background:#fdecec;border-color:#f0c4c4;color:#b23b30;text-decoration:line-through}
 .weekday-pick input:focus-visible+span{box-shadow:0 0 0 3px rgba(46,107,74,.2)}
-
-/* ===== Admin users ===== */
-.users-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:1.4rem;align-items:start}
-.users-add input[type=email]{display:block;width:100%;margin-top:.3rem;padding:.65rem .85rem;border:1.5px solid #d9d3c2;border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
-.users-add input[type=email]:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(31,77,54,.12)}
-.users-add .btn{width:100%}
-.users-setup ol{margin:.8rem 0 .8rem 1.2rem;display:grid;gap:.45rem}
-.users-setup code,.users-add code{background:#f4f1e8;padding:.05rem .35rem;border-radius:5px;font-size:.85em}
-@media (max-width:960px){.users-grid{grid-template-columns:1fr}}

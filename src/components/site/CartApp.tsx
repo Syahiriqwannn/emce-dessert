@@ -432,7 +432,7 @@ export default function CartApp({ wa, store, booking }: Props) {
           {method === 'delivery' && (
             <div>
               <span className="form-label">{c.pinTitle} *</span>
-              <DeliveryMap store={store} value={pin} onChange={setPin} />
+              <DeliveryMap store={store} value={pin} onChange={setPin} address={address} />
               {showErr(errors.pin)}
               <span className="hint">{c.codRule(COD_RADIUS_KM)}</span>
             </div>

@@ -35,8 +35,6 @@ export const FLASH_OK: Record<string, string> = {
   product_duplicated: 'Product duplicated. The copy is set to "Sold out" until you finish editing it.',
   order_updated: 'Order updated.',
   order_deleted: 'Order deleted.',
-  admin_added: 'Admin added. They can now sign in at /admin/login.',
-  admin_removed: 'Admin removed. Their login no longer works.',
 };
 
 export const FLASH_ERR: Record<string, string> = {
@@ -46,12 +44,6 @@ export const FLASH_ERR: Record<string, string> = {
   category_has_products: 'This category still has products. Reassign or delete those products first.',
   db_error: 'Database error. Please try again.',
   invalid_order: 'Invalid order.',
-  invalid_email: 'Please enter a valid email address.',
-  weak_password: 'Password must be 8 to 72 characters.',
-  admin_exists: 'This email is already an admin.',
-  admin_self: "You can't remove yourself. Ask another admin to do it.",
-  admin_last: "You can't remove the last admin.",
-  no_service_key: 'Admin > Users needs SUPABASE_SERVICE_ROLE_KEY. See the steps on this page.',
 };
 
 export function flashFrom(sp: Record<string, string | string[] | undefined>) {

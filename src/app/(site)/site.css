@@ -539,3 +539,9 @@ img,svg{max-width:100%}
   .track-head h2{font-size:1.25rem}
 }
 .date-rules{display:block}
+
+/* Delivery map: status of the address -> pin search */
+.dmap-geo{display:block;font-size:.78rem;line-height:1.4;padding:.45rem .65rem;border-radius:8px;background:var(--green-soft);color:var(--green-dark)}
+.dmap-geo.is-searching{background:#f4f1e8;color:var(--muted)}
+.dmap-geo.is-rough{background:#fff7e6;color:#8a5a08}
+.dmap-geo.is-notfound{background:#fdecec;color:#a02929}
