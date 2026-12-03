@@ -395,3 +395,22 @@ a.btn-block{display:block}
   .ob-search{max-width:none}
 }
 .ob-address{white-space:pre-line;line-height:1.45}
+
+/* ===== Settings: weekly closed days ===== */
+.weekday-picks{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.45rem}
+.weekday-picks legend{display:block;margin:0 0 .45rem;padding:0;color:#34463a;font-size:.8rem;font-weight:650}
+.settings-field .weekday-pick{position:relative;margin:0;font-size:.85rem;font-weight:600;color:var(--ink);cursor:pointer}
+.weekday-pick input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.weekday-pick span{display:inline-block;min-width:3.4rem;text-align:center;padding:.5rem .7rem;border:1px solid #dedacc;border-radius:999px;background:#fff;transition:.15s}
+.weekday-pick:hover span{border-color:#b7c8bb}
+.weekday-pick input:checked+span{background:#fdecec;border-color:#f0c4c4;color:#b23b30;text-decoration:line-through}
+.weekday-pick input:focus-visible+span{box-shadow:0 0 0 3px rgba(46,107,74,.2)}
+
+/* ===== Admin users ===== */
+.users-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:1.4rem;align-items:start}
+.users-add input[type=email]{display:block;width:100%;margin-top:.3rem;padding:.65rem .85rem;border:1.5px solid #d9d3c2;border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+.users-add input[type=email]:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(31,77,54,.12)}
+.users-add .btn{width:100%}
+.users-setup ol{margin:.8rem 0 .8rem 1.2rem;display:grid;gap:.45rem}
+.users-setup code,.users-add code{background:#f4f1e8;padding:.05rem .35rem;border-radius:5px;font-size:.85em}
+@media (max-width:960px){.users-grid{grid-template-columns:1fr}}

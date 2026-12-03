@@ -5,6 +5,7 @@ import { getSettings } from '@/lib/data';
 import { waNumber } from '@/lib/format';
 import { getT } from '@/lib/i18n-server';
 import { storeOrigin } from '@/lib/delivery';
+import { bookingInfo } from '@/lib/booking-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Cart page: review items, fill in order details, then send the order through WhatsApp. */
 export default async function CartPage() {
   const [s, { t }] = await Promise.all([getSettings(), getT()]);
+  const booking = await bookingInfo(s);
   return (
     <>
       <section className="page-banner">
@@ -24,7 +26,7 @@ export default async function CartPage() {
       <section className="section">
         <div className="container">
           <div id="cartApp">
-            <CartApp wa={waNumber(s)} store={storeOrigin(s)} />
+            <CartApp wa={waNumber(s)} store={storeOrigin(s)} booking={booking} />
           </div>
         </div>
       </section>

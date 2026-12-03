@@ -10,6 +10,7 @@ const NAV = [
   { key: 'orders', href: '/admin/orders', label: 'Orders', icon: '🧾' },
   { key: 'products', href: '/admin/products', label: 'Products', icon: '🍰' },
   { key: 'categories', href: '/admin/categories', label: 'Categories', icon: '🗂️' },
+  { key: 'users', href: '/admin/users', label: 'Users', icon: '👥' },
   { key: 'settings', href: '/admin/settings', label: 'Settings', icon: '⚙️' },
 ];
 
@@ -21,6 +22,7 @@ function pageInfo(path: string): { key: string; title: string } {
   if (path.startsWith('/admin/orders')) return { key: 'orders', title: 'Orders' };
   if (path.startsWith('/admin/sales')) return { key: 'sales', title: 'Sales Report' };
   if (path.startsWith('/admin/categories')) return { key: 'categories', title: 'Categories' };
+  if (path.startsWith('/admin/users')) return { key: 'users', title: 'Users' };
   if (path.startsWith('/admin/settings')) return { key: 'settings', title: 'Website Settings' };
   return { key: '', title: 'Admin' };
 }

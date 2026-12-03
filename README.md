@@ -33,6 +33,7 @@ allowed MIME types `image/jpeg, image/png, image/webp`. Then run only the
 cp .env.example .env.local     # then fill in the two values
 npm install
 npm run dev                    # http://localhost:3000
+npm run lint                   # ESLint (also runs on GitHub for every push, with typecheck + build)
 ```
 
 ## 3. Deploy to Vercel
@@ -42,7 +43,7 @@ npm run dev                    # http://localhost:3000
 3. Add environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
 4. Deploy. `npm run build` does not need the database, so builds never fail because of Supabase.
 
-`SUPABASE_SERVICE_ROLE_KEY` is **not** needed: every admin change runs as the logged-in admin, and RLS checks it.
+`SUPABASE_SERVICE_ROLE_KEY` is only needed for **Admin > Users** (adding / removing admin logins). Every other admin change runs as the logged-in admin, and RLS checks it. Add it as a server-only variable (never `NEXT_PUBLIC_`).
 
 ## Routes
 
@@ -105,5 +106,6 @@ once, in order, in the SQL Editor (they never delete data):
 | `003_orders_gallery_sorting.sql` | Orders saved from the cart, product photo gallery, featured order, duplicate |
 | `004_order_location_cod.sql` | Customer map pin + automatic COD delivery fee |
 | `005_order_phone_address.sql` | Customer phone number + full delivery address on orders |
+| `006_booking_rules_tracking.sql` | Order date rules (lead days, closed days, daily limit) + customer "Track order" page |
 
 Always run a new migration **before** pushing the code that needs it.

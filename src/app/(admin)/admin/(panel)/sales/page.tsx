@@ -26,8 +26,8 @@ export default async function SalesPage({ searchParams }: { searchParams: SP }) 
   let start = validDate(sp.start), end = validDate(sp.end);
   if (!start && !end) {
     if (preset === 'today') start = end = today;
-    else if (preset === '7days') start = dayKey(new Date(Date.now() - 6 * 86400000)), end = today;
-    else if (preset === 'month') start = `${today.slice(0, 7)}-01`, end = today;
+    else if (preset === '7days') [start, end] = [dayKey(new Date(Date.now() - 6 * 86400000)), today];
+    else if (preset === 'month') [start, end] = [`${today.slice(0, 7)}-01`, today];
   }
   let query = supabase.from('orders').select('id, created_at, customer_name, total, status, order_items(product_name, qty, unit_price, products(categories(category_name)))').order('created_at', { ascending: false });
   if (start) query = query.gte('created_at', `${start}T00:00:00+08:00`);

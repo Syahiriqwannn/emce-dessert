@@ -56,6 +56,8 @@ export default function LoginForm({ notice }: { notice: string }) {
       <button className="btn btn-primary btn-block" type="submit" disabled={pending}>
         {pending ? 'Logging in…' : 'Login'}
       </button>
+      {/* plain <a>: the website has its own root layout + stylesheet */}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a className="back-link" href="/">← Back to website</a>
     </form>
   );

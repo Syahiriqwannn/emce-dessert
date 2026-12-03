@@ -3,6 +3,8 @@ import { createPublicClient } from '@/lib/supabase/public';
 import { validId } from '@/lib/format';
 import { validLat, validLng } from '@/lib/delivery';
 import { normaliseWhatsApp } from '@/lib/validate';
+import { bookingRules, dateProblem, todayMY } from '@/lib/booking';
+import { getSettings } from '@/lib/data';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +54,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Missing details' }, { status: 400 });
   }
 
+  // Order date rules (Admin > Settings). The database checks them again, including the daily limit.
+  const rules = bookingRules(await getSettings());
+  const problem = dateProblem(date ?? '', rules, todayMY());
+  if (problem === 'missing') return NextResponse.json({ error: 'Missing details' }, { status: 400 });
+  if (problem) return NextResponse.json({ error: problem }, { status: 409 });
+
   const db = createPublicClient();
   const base = {
     p_customer: name,
@@ -74,7 +82,13 @@ export async function POST(request: NextRequest) {
   if (error?.code === 'PGRST202') ({ data, error } = await db.rpc('create_order', withPin));
   // Migration 004 not run yet: still save the order (without the pin)
   if (error?.code === 'PGRST202') ({ data, error } = await db.rpc('create_order', base));
-  if (error) return NextResponse.json({ error: 'Could not save order' }, { status: 422 });
+  if (error) {
+    const booking = /BOOKING_(TOO_EARLY|CLOSED|FULL|DATE_REQUIRED)/.exec(error.message ?? '')?.[1];
+    if (booking === 'TOO_EARLY') return NextResponse.json({ error: 'early' }, { status: 409 });
+    if (booking === 'CLOSED') return NextResponse.json({ error: 'closed' }, { status: 409 });
+    if (booking === 'FULL') return NextResponse.json({ error: 'full' }, { status: 409 });
+    return NextResponse.json({ error: 'Could not save order' }, { status: 422 });
+  }
 
   return NextResponse.json({ id: Number(data) });
 }

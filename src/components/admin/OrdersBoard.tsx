@@ -304,7 +304,9 @@ export default function OrdersBoard({
                   onClick={() => (selecting ? toggle(o.id) : setOpenId(o.id))}
                   tabIndex={0}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') (selecting ? toggle(o.id) : setOpenId(o.id));
+                    if (e.key !== 'Enter') return;
+                    if (selecting) toggle(o.id);
+                    else setOpenId(o.id);
                   }}
                 >
                   {selecting && (

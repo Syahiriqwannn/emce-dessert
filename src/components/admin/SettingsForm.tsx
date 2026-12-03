@@ -3,6 +3,7 @@ import { useActionState, useEffect, useState } from 'react';
 import { saveSettingsAction, type SettingsFormState } from '@/app/(admin)/admin/actions';
 import { SETTINGS_FIELDS } from '@/app/(admin)/admin/settings-fields';
 import { DEFAULT_STORE } from '@/lib/delivery';
+import { WEEKDAYS } from '@/lib/booking';
 
 /** Website settings (business info, WhatsApp number, delivery, hours). */
 export default function SettingsForm({ initial, saved = false }: { initial: Record<string, string>; saved?: boolean }) {
@@ -58,7 +59,15 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
       description: 'Explain delivery coverage, fees, and when customers can collect orders.',
       fields: ['delivery_areas', 'delivery_fee', 'delivery_time', 'opening_hours'],
     },
+    {
+      id: 'dates',
+      kicker: 'Order dates',
+      title: 'When Customers Can Order',
+      description: 'Control which dates customers can pick in the cart. Checked again when the order is saved.',
+      fields: ['order_lead_days', 'max_orders_per_day', 'closed_weekdays', 'closed_dates'],
+    },
   ];
+  const closedDays = (vals.closed_weekdays ?? '').split(',');
 
   return (
     <>
@@ -85,9 +94,32 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
               {section.fields.map((key) => {
                 const f = SETTINGS_FIELDS.find((field) => field.key === key)!;
                 return (
-                  <div key={f.key} className={`settings-field${f.type === 'textarea' ? ' settings-field-wide' : ''}`}>
-                    <label htmlFor={`setting-${f.key}`}>{f.label}</label>
-                    {f.type === 'textarea' ? (
+                  <div key={f.key} className={`settings-field${f.type === 'textarea' || f.type === 'weekdays' ? ' settings-field-wide' : ''}`}>
+                    {f.type === 'weekdays' ? (
+                      <fieldset className="weekday-picks">
+                        <legend>{f.label}</legend>
+                        {WEEKDAYS.en.map((day, i) => (
+                          <label key={day} className="weekday-pick">
+                            <input type="checkbox" name="closed_weekdays" value={i} defaultChecked={closedDays.includes(String(i))} />
+                            <span>{day.slice(0, 3)}</span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    ) : (
+                      <label htmlFor={`setting-${f.key}`}>{f.label}</label>
+                    )}
+                    {f.type === 'weekdays' ? null : f.type === 'number' ? (
+                      <input
+                        id={`setting-${f.key}`}
+                        type="number"
+                        name={f.key}
+                        min={0}
+                        max={f.key === 'order_lead_days' ? 60 : 999}
+                        step={1}
+                        inputMode="numeric"
+                        defaultValue={vals[f.key] || '0'}
+                      />
+                    ) : f.type === 'textarea' ? (
                       <textarea id={`setting-${f.key}`} name={f.key} rows={3} defaultValue={vals[f.key] ?? ''} />
                     ) : (
                       <input
@@ -109,6 +141,16 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
                       <p className="hint">Use country code and number without “+” or spaces, for example 60123456789.</p>
                     )}
                     {f.key === 'delivery_areas' && <p className="hint">Separate each service area with a comma.</p>}
+                    {f.key === 'order_lead_days' && (
+                      <p className="hint">0 = same-day orders allowed. 1 = earliest is tomorrow. 2 = the day after tomorrow.</p>
+                    )}
+                    {f.key === 'max_orders_per_day' && (
+                      <p className="hint">0 = no limit. Counts orders by the date the customer picked (cancelled orders don&apos;t count).</p>
+                    )}
+                    {f.key === 'closed_weekdays' && <p className="hint">Tick your weekly rest days. Customers can&apos;t pick these.</p>}
+                    {f.key === 'closed_dates' && (
+                      <p className="hint">Separate with commas, e.g. 25/12/2026, 01/01/2027. Past dates can be removed any time.</p>
+                    )}
                   </div>
                 );
               })}

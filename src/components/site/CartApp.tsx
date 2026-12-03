@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { loadCart, saveCart, type CartLine } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { normaliseWhatsApp } from '@/lib/validate';
+import { blockedSoon, dateProblem, earliestDate, WEEKDAYS, type BookingInfo, type DateProblem } from '@/lib/booking';
 import type { CartProduct } from '@/lib/types';
 import { useT } from '@/components/LangProvider';
 
@@ -25,6 +26,7 @@ interface Line {
 interface Props {
   wa: string;
   store: LatLng; // store origin for the delivery distance
+  booking: BookingInfo; // order date rules from Admin > Settings
 }
 
 // Leaflet needs the browser, so the map loads only on the client
@@ -46,17 +48,11 @@ const remember = (key: string, value: string) => {
   }
 };
 
-/** yyyy-mm-dd for today (local time), used as the earliest date. */
-const today = () => {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
 /** 2026-01-12 -> 12/01/2026 */
 const fmtDate = (v: string) => v.split('-').reverse().join('/');
 
 /** Cart page: review items, fill in order details, then send the order through WhatsApp. */
-export default function CartApp({ wa, store }: Props) {
+export default function CartApp({ wa, store, booking }: Props) {
   const { t, lang } = useT();
   const c = t.cart;
   const [sending, setSending] = useState(false);
@@ -74,10 +70,13 @@ export default function CartApp({ wa, store }: Props) {
   const [note, setNote] = useState('');
   const [pin, setPin] = useState<Pin | null>(null);
   const [tried, setTried] = useState(false);
-  const [minDate, setMinDate] = useState('');
+  // Fully-booked days (from the server; grows if someone takes the last slot while this page is open)
+  const [full, setFull] = useState<string[]>(booking.full);
+  const [rejected, setRejected] = useState<{ date: string; why: DateProblem } | null>(null); // refused by the server
+  const { rules, today } = booking;
+  const minDate = earliestDate(rules, today, full);
 
   useEffect(() => {
-    setMinDate(today());
     try {
       setName(localStorage.getItem(NAME_KEY) ?? '');
       setPhone(localStorage.getItem(PHONE_KEY) ?? '');
@@ -158,11 +157,20 @@ export default function CartApp({ wa, store }: Props) {
   }
 
   // ---- validation ----
+  function dateErr(p: DateProblem | null): string {
+    if (p === 'missing') return c.errDate;
+    if (p === 'early') return c.errDateEarly(fmtDate(minDate));
+    if (p === 'closed') return c.errDateClosed;
+    if (p === 'full') return c.errDateFull;
+    return '';
+  }
+  const days = WEEKDAYS[lang === 'en' ? 'en' : 'ms'];
+  const soon = blockedSoon(rules, today, full);
   const errors = {
     name: name.trim() === '' ? c.errName : '',
     phone: normaliseWhatsApp(phone) ? '' : c.errPhone,
     address: method === 'delivery' && address.trim() === '' ? c.errAddress : '',
-    date: date === '' ? c.errDate : '',
+    date: dateErr(dateProblem(date, rules, today, full) ?? (rejected?.date === date ? rejected.why : null)),
     pin: method === 'delivery' && !pin ? c.errPin : '',
   };
   const valid = Object.values(errors).every((e) => !e);
@@ -206,6 +214,7 @@ export default function CartApp({ wa, store }: Props) {
     msg += `\n${m.date}: ${fmtDate(date)}`;
     const n = note.trim();
     if (n) msg += `\n${m.note}: ${n}`;
+    if (orderId) msg += `\n\n${m.track}: ${window.location.origin}/track?order=${orderId}`;
     msg += `\n\n${m.thanks}`;
     return `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
   };
@@ -235,6 +244,17 @@ export default function CartApp({ wa, store }: Props) {
         }),
       });
       if (res.ok) orderId = (await res.json()).id;
+      else if (res.status === 409) {
+        // The date became unavailable (e.g. the day just filled up): don't send, let them pick again
+        const why = ((await res.json().catch(() => ({}))) as { error?: string }).error;
+        if (why === 'full') setFull((f) => [...new Set([...f, date])]);
+        setRejected({ date, why: why === 'early' || why === 'closed' || why === 'full' ? why : 'closed' });
+        win?.close();
+        setTried(true);
+        setSending(false);
+        document.getElementById('orderDate')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
     } catch {
       /* still send the WhatsApp message even if saving failed */
     }
@@ -420,8 +440,15 @@ export default function CartApp({ wa, store }: Props) {
 
           <label>
             {c.date} *
-            <input type="date" value={date} min={minDate} onChange={(e) => setDate(e.target.value)} />
+            <input id="orderDate" type="date" value={date} min={minDate} onChange={(e) => setDate(e.target.value)} />
             {showErr(errors.date)}
+            <span className="hint date-rules">
+              {c.dateEarliest(fmtDate(minDate))}
+              {rules.closedWeekdays.length > 0 && <> · {c.dateClosedOn(rules.closedWeekdays.map((d) => days[d]).join(', '))}</>}
+              {soon.length > 0 && (
+                <> · {c.dateUnavailable(soon.slice(0, 6).map((x) => fmtDate(x.date).slice(0, 5)).join(', '))}</>
+              )}
+            </span>
           </label>
 
           <label>
