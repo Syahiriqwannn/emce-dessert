@@ -247,7 +247,14 @@ a.btn-block{display:block}
 .pw-match{font-size:.8rem;margin:-.3rem 0 .9rem}.pw-match.ok{color:var(--green-mid)}.pw-match.bad{color:#b23b30}
 
 /* ===== Product form live preview ===== */
-.pp-wrap{position:sticky;top:1rem}
+/* Form sections stacked on the left; preview column is as tall as the form so the card can stay stuck.
+   --topbar-h is measured by AdminShell (fallback 72px), so the card always sits just below the sticky top bar. */
+.pf-layout{grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr)}
+.pf-main{display:flex;flex-direction:column;min-width:0}
+.pf-main>.card{margin-bottom:1.4rem}
+.pf-main>.form-actions{margin-top:0}
+.pp-wrap{position:sticky;top:calc(var(--topbar-h,72px) + 1rem);align-self:start;z-index:5;
+  max-height:calc(100vh - var(--topbar-h,72px) - 2rem);max-height:calc(100dvh - var(--topbar-h,72px) - 2rem);overflow-y:auto;overscroll-behavior:contain}
 .pp-tag{font-size:.7rem;color:var(--green-mid);background:var(--soft);padding:.2rem .6rem;border-radius:999px}
 .pp-card{border:1px solid #eee8d8;border-radius:var(--radius);overflow:hidden;background:#fff;box-shadow:var(--shadow);max-width:320px;margin:0 auto}
 .pp-img{position:relative;aspect-ratio:4/3;background:var(--soft)}
@@ -267,7 +274,22 @@ a.btn-block{display:block}
 .pp-detail ul{list-style:none;margin:0 0 .4rem;padding:0;display:flex;flex-direction:column;gap:.3rem}
 .pp-detail li{display:flex;justify-content:space-between;gap:.6rem;font-size:.85rem;padding:.4rem .6rem;border:1px solid #eee8d8;border-radius:10px}
 .pp-detail li b{color:var(--green)}
-@media(max-width:960px){.pp-wrap{position:static}}
+/* Phones / tablets: one column, preview shown first as a compact sticky strip (photo + name + price) */
+@media(max-width:960px){
+  .pf-layout{grid-template-columns:1fr;gap:0}
+  .pp-wrap{order:-1;top:calc(var(--topbar-h,60px) + .5rem);z-index:15;margin-bottom:1rem;padding:.6rem .7rem;
+    max-height:none;overflow:visible;box-shadow:0 8px 22px rgba(19,53,36,.14)}
+  .pp-wrap .card-head{margin-bottom:.4rem}
+  .pp-wrap .card-head h2{font-size:.95rem;margin:0}
+  .pp-card{display:grid;grid-template-columns:76px minmax(0,1fr);max-width:none;box-shadow:none}
+  .pp-img{aspect-ratio:1}
+  .pp-badge,.pp-star{top:.25rem;font-size:.55rem;padding:.1rem .35rem}
+  .pp-badge{left:.25rem}.pp-star{right:auto;left:.25rem;top:auto;bottom:.25rem}
+  .pp-body{padding:.45rem .7rem;gap:.15rem;justify-content:center}
+  .pp-body h3{font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pp-desc,.pp-detail{display:none}
+  .pp-price{font-size:.95rem}
+}
 
 /* ===== Orders board (table + detail modal) ===== */
 .ob{--ob-line:#ece9e1;--ob-text:#1f2620}

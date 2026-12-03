@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { logoutAction } from '@/app/(admin)/admin/actions';
 
 const NAV = [
@@ -33,6 +33,18 @@ export default function AdminShell({ userLabel, children }: { userLabel: string;
 
   useEffect(() => setOpen(false), [pathname]);
 
+  // Share the sticky top bar's real height (--topbar-h) so sticky panels can sit just below it
+  const topbarRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = topbarRef.current;
+    if (!el) return;
+    const set = () => document.documentElement.style.setProperty('--topbar-h', `${Math.ceil(el.getBoundingClientRect().height)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   return (
     <>
       <aside className={`sidebar${open ? ' open' : ''}`} id="sidebar">
@@ -51,7 +63,7 @@ export default function AdminShell({ userLabel, children }: { userLabel: string;
         </form>
       </aside>
       <div className="admin-main">
-        <header className="topbar">
+        <header className="topbar" ref={topbarRef}>
           <button className="menu-btn" onClick={() => setOpen((o) => !o)} aria-label="Menu">☰</button>
           <h1>{title}</h1>
         </header>

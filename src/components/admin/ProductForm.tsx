@@ -169,9 +169,11 @@ function ProductFields({
   };
 
   return (
-    <form action={action} className="form-grid" ref={formRef} onInput={readForm} onChange={readForm}>
+    <form action={action} className="form-grid pf-layout" ref={formRef} onInput={readForm} onChange={readForm}>
       {productId !== null && <input type="hidden" name="id" value={productId} />}
 
+      {/* Left: every form section. Right: the live preview, sticky for the whole form height. */}
+      <div className="pf-main">
       <div className="card">
         <h2>Product Details</h2>
         <label>Product Name *<input type="text" name="product_name" maxLength={150} required defaultValue={d.product_name} /></label>
@@ -208,8 +210,6 @@ function ProductFields({
           </select>
         </label>
       </div>
-
-      <LivePreview snap={snap} image={preview} />
 
       <div className="card">
         <h2>Product Image</h2>
@@ -292,6 +292,9 @@ function ProductFields({
         </button>
         <Link className="btn btn-outline" href="/admin/products">Cancel</Link>
       </div>
+      </div>
+
+      <LivePreview snap={snap} image={preview} />
     </form>
   );
 }
