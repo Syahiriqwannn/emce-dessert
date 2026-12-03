@@ -103,5 +103,7 @@ once, in order, in the SQL Editor (they never delete data):
 |---|---|
 | `002_addons_soldout.sql` | Product add-ons, sold-out products shown publicly |
 | `003_orders_gallery_sorting.sql` | Orders saved from the cart, product photo gallery, featured order, duplicate |
+| `004_order_location_cod.sql` | Customer map pin + automatic COD delivery fee |
+| `005_order_phone_address.sql` | Customer phone number + full delivery address on orders |
 
 Always run a new migration **before** pushing the code that needs it.

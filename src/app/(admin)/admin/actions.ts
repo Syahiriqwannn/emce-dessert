@@ -431,6 +431,29 @@ export async function deleteOrderAction(fd: FormData) {
   redirect('/admin/orders?ok=order_deleted');
 }
 
+/** Selected orders: set one status for all of them, or delete them all. */
+export async function bulkOrdersAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const ids = [...new Set(str(fd, 'ids').split(',').map(validId).filter((n): n is number => !!n))].slice(0, 500);
+  const op = str(fd, 'op');
+  const back = str(fd, 'back').startsWith('/admin/orders') ? str(fd, 'back') : '/admin/orders';
+  if (!ids.length) redirect(`/admin/orders?err=invalid_order`);
+  let ok: string;
+  if (op === 'delete') {
+    const { error } = await supabase.from('orders').delete().in('id', ids);
+    if (error) redirect('/admin/orders?err=db_error');
+    ok = 'order_deleted';
+  } else {
+    const status = str(fd, 'status');
+    if (!ORDER_STATUSES.includes(status)) redirect(`/admin/orders?err=invalid_order`);
+    const { error } = await supabase.from('orders').update({ status }).in('id', ids);
+    if (error) redirect('/admin/orders?err=db_error');
+    ok = 'order_updated';
+  }
+  revalidatePath('/admin', 'layout');
+  redirect(`${back}${back.includes('?') ? '&' : '?'}ok=${ok}`);
+}
+
 /* =====================================================================
  * Categories (a category that still has products cannot be deleted)
  * ===================================================================== */

@@ -32,11 +32,14 @@ export default function ProductBuyBox({
   const [qty, setQty] = useState('1');
   const [cart, setCart] = useState<CartLine[]>([]);
   const listRef = useRef<HTMLDivElement>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   // Keep the "In your cart" panel in sync (this tab + other tabs)
   useEffect(() => {
     const sync = () => setCart(loadCart());
     sync();
+    // Lines shown by default on wide screens; on phones the bar stays compact until tapped
+    setPanelOpen(window.matchMedia('(min-width: 901px)').matches);
     return onCartChange(sync);
   }, []);
 
@@ -113,36 +116,63 @@ export default function ProductBuyBox({
     };
   };
 
+  const mineQty = mine.reduce((n, x) => n + x.it.qty, 0);
+  const mineTotal = mine.reduce((sum, x) => {
+    const u = lineInfo(x.it).unit;
+    return u === null ? sum : sum + u * x.it.qty;
+  }, 0);
+
+  // Live cart preview: a compact bar that sticks under the navbar; tap to show / hide the lines.
   const cartPanel = (
-    <aside className="incart" aria-live="polite">
-      <div className="incart-head">
-        <strong>🛒 {t.detail.inCart}</strong>
-        <span>{t.detail.cartAll(cartTotal)}</span>
+    <aside className={`incart${panelOpen ? ' is-open' : ''}`} aria-live="polite">
+      <div className="incart-bar">
+        <button
+          type="button"
+          className="incart-toggle"
+          aria-expanded={panelOpen}
+          aria-controls="incart-lines"
+          onClick={() => setPanelOpen((o) => !o)}
+        >
+          <span className="incart-head">
+            <strong>🛒 {t.detail.inCart}</strong>
+            <span key={cartTotal} className="incart-count">{t.detail.cartAll(cartTotal)}</span>
+          </span>
+          {mineQty > 0 && (
+            <span key={`${mineQty}-${mineTotal}`} className="incart-sum">
+              ×{mineQty}{mineTotal > 0 ? ` · ${money(mineTotal)}` : ''}
+            </span>
+          )}
+          <span className="incart-chev" aria-hidden>▾</span>
+        </button>
+        {cartTotal > 0 && <Link className="incart-link" href="/cart">{t.detail.viewCart}</Link>}
       </div>
-      {mine.length === 0 ? (
-        <p className="incart-empty">{t.detail.inCartEmpty}</p>
-      ) : (
-        <ul className="incart-list">
-          {mine.map(({ it, idx }) => {
-            const l = lineInfo(it);
-            return (
-              <li key={idx}>
-                <div className="incart-info">
-                  <span>{l.label}</span>
-                  {l.unit !== null && <small>{money(l.unit * it.qty)}</small>}
-                </div>
-                <div className="qty-box sm">
-                  <button type="button" aria-label={t.detail.decrease} onClick={() => changeLine(idx, -1)}>−</button>
-                  <span>{it.qty}</span>
-                  <button type="button" aria-label={t.detail.increase} onClick={() => changeLine(idx, 1)}>+</button>
-                </div>
-                <button type="button" className="incart-rm" aria-label={t.cart.remove} onClick={() => removeLine(idx)}>✕</button>
-              </li>
-            );
-          })}
-        </ul>
+      {panelOpen && (
+        <div id="incart-lines" className="incart-body">
+          {mine.length === 0 ? (
+            <p className="incart-empty">{t.detail.inCartEmpty}</p>
+          ) : (
+            <ul className="incart-list">
+              {mine.map(({ it, idx }) => {
+                const l = lineInfo(it);
+                return (
+                  <li key={idx}>
+                    <div className="incart-info">
+                      <span>{l.label}</span>
+                      {l.unit !== null && <small>{money(l.unit * it.qty)}</small>}
+                    </div>
+                    <div className="qty-box sm">
+                      <button type="button" aria-label={t.detail.decrease} onClick={() => changeLine(idx, -1)}>−</button>
+                      <span>{it.qty}</span>
+                      <button type="button" aria-label={t.detail.increase} onClick={() => changeLine(idx, 1)}>+</button>
+                    </div>
+                    <button type="button" className="incart-rm" aria-label={t.cart.remove} onClick={() => removeLine(idx)}>✕</button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       )}
-      {cartTotal > 0 && <Link className="incart-link" href="/cart">{t.detail.viewCart}</Link>}
     </aside>
   );
 
@@ -159,10 +189,12 @@ export default function ProductBuyBox({
         </>
       ) : (
         <>
+          {cartPanel}
+
           {variations.length > 0 && (
             <>
               <h3 className="var-title">{t.detail.variations}</h3>
-              <div className="buy-pick">
+              <div>
                 <div>
                   <div className="var-list" ref={listRef}>
                     {variations.map((v) => {
@@ -187,7 +219,6 @@ export default function ProductBuyBox({
                   </div>
                   <p className="hint">{t.detail.variationsHint}</p>
                 </div>
-                {cartPanel}
               </div>
             </>
           )}
@@ -232,7 +263,6 @@ export default function ProductBuyBox({
               {variations.length ? t.detail.addSelected(pickedQty) : t.detail.addToCart}
             </button>
           </div>
-          {variations.length === 0 ? cartPanel : <Link className="view-cart-link" href="/cart">{t.detail.viewCart}</Link>}
         </>
       )}
     </>

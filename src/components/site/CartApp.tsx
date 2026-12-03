@@ -6,6 +6,7 @@ import type { Pin } from './DeliveryMap';
 import { useEffect, useMemo, useState } from 'react';
 import { loadCart, saveCart, type CartLine } from '@/lib/cart';
 import { money } from '@/lib/format';
+import { normaliseWhatsApp } from '@/lib/validate';
 import type { CartProduct } from '@/lib/types';
 import { useT } from '@/components/LangProvider';
 
@@ -23,7 +24,6 @@ interface Line {
 
 interface Props {
   wa: string;
-  areas: string[];
   store: LatLng; // store origin for the delivery distance
 }
 
@@ -34,6 +34,17 @@ const DeliveryMap = dynamic(() => import('./DeliveryMap'), {
 });
 
 const NAME_KEY = 'emce_customer_name';
+const PHONE_KEY = 'emce_customer_phone';
+const ADDRESS_KEY = 'emce_customer_address';
+
+/** Remember the customer's details on this device for next time. */
+const remember = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* ignore */
+  }
+};
 
 /** yyyy-mm-dd for today (local time), used as the earliest date. */
 const today = () => {
@@ -43,15 +54,9 @@ const today = () => {
 };
 /** 2026-01-12 -> 12/01/2026 */
 const fmtDate = (v: string) => v.split('-').reverse().join('/');
-/** 15:30 -> 3:30 PM */
-const fmtTime = (v: string) => {
-  const [h, m] = v.split(':').map(Number);
-  if (Number.isNaN(h)) return v;
-  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-};
 
 /** Cart page: review items, fill in order details, then send the order through WhatsApp. */
-export default function CartApp({ wa, areas, store }: Props) {
+export default function CartApp({ wa, store }: Props) {
   const { t, lang } = useT();
   const c = t.cart;
   const [sending, setSending] = useState(false);
@@ -62,10 +67,10 @@ export default function CartApp({ wa, areas, store }: Props) {
 
   // Order details
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [method, setMethod] = useState<'pickup' | 'delivery'>('pickup');
-  const [area, setArea] = useState('');
   const [date, setDate] = useState('');
-  const [time, setTime] = useState('');
   const [note, setNote] = useState('');
   const [pin, setPin] = useState<Pin | null>(null);
   const [tried, setTried] = useState(false);
@@ -75,6 +80,8 @@ export default function CartApp({ wa, areas, store }: Props) {
     setMinDate(today());
     try {
       setName(localStorage.getItem(NAME_KEY) ?? '');
+      setPhone(localStorage.getItem(PHONE_KEY) ?? '');
+      setAddress(localStorage.getItem(ADDRESS_KEY) ?? '');
     } catch {
       /* ignore */
     }
@@ -153,11 +160,12 @@ export default function CartApp({ wa, areas, store }: Props) {
   // ---- validation ----
   const errors = {
     name: name.trim() === '' ? c.errName : '',
-    area: method === 'delivery' && areas.length > 0 && !area ? c.errArea : '',
+    phone: normaliseWhatsApp(phone) ? '' : c.errPhone,
+    address: method === 'delivery' && address.trim() === '' ? c.errAddress : '',
     date: date === '' ? c.errDate : '',
     pin: method === 'delivery' && !pin ? c.errPin : '',
   };
-  const valid = !errors.name && !errors.area && !errors.date && !errors.pin;
+  const valid = Object.values(errors).every((e) => !e);
 
   // COD delivery fee from the pinned distance (delivery only)
   const fee = method === 'delivery' && pin ? codFee(pin.km) : 0;
@@ -189,12 +197,13 @@ export default function CartApp({ wa, areas, store }: Props) {
     msg += `\n${m.total}: ${money(grand)}`;
     if (hasOnRequest) msg += ` ${m.excl}`;
     msg += `\n\n${m.name}: ${name.trim()}`;
-    msg += `\n${m.method}: ${method === 'delivery' ? `${c.delivery}${area ? ` - ${area}` : ''}` : c.pickup}`;
+    msg += `\n${m.phone}: ${phone.trim()}`;
+    msg += `\n${m.method}: ${method === 'delivery' ? c.delivery : c.pickup}`;
+    if (method === 'delivery') msg += `\n${m.address}: ${address.trim()}`;
     if (method === 'delivery' && pin) {
       msg += `\n${m.location}: https://www.google.com/maps?q=${pin.lat.toFixed(6)},${pin.lng.toFixed(6)}`;
     }
     msg += `\n${m.date}: ${fmtDate(date)}`;
-    if (time) msg += `\n${m.time}: ${fmtTime(time)}`;
     const n = note.trim();
     if (n) msg += `\n${m.note}: ${n}`;
     msg += `\n\n${m.thanks}`;
@@ -218,7 +227,7 @@ export default function CartApp({ wa, areas, store }: Props) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name, method, area: method === 'delivery' ? area : '', date, time, note, lang,
+          name, phone, address: method === 'delivery' ? address : '', method, date, note, lang,
           ...(method === 'delivery' && pin ? { lat: pin.lat, lng: pin.lng, distance_km: pin.km } : {}),
           items: lines.filter((l) => !l.bad).map((l) => ({
             pid: l.it.pid, vid: l.it.vid || 0, qty: l.it.qty, addons: l.it.addons ?? [],
@@ -308,23 +317,26 @@ export default function CartApp({ wa, areas, store }: Props) {
       </div>
 
       <aside className="cart-summary">
-        <h3>{c.summary}</h3>
-        <div className="sum-row">
-          <span>{c.items}</span>
-          <span>{lines.filter((l) => !l.bad).reduce((a, l) => a + l.it.qty, 0)}</span>
+        <div className="sum-head">
+          <h3>{c.summary}</h3>
+          <span className="sum-chip">
+            {c.items}: {lines.filter((l) => !l.bad).reduce((a, l) => a + l.it.qty, 0)}
+          </span>
         </div>
         {method === 'delivery' && (
-          <>
-            <div className="sum-row"><span>{c.subtotal}</span><span>{money(total)}</span></div>
-            <div className="sum-row">
-              <span>{c.distance}</span>
-              <span>{pin ? `${kmText}${pin.checking ? '…' : pin.road ? '' : ` (${c.straight})`}` : '—'}</span>
+          <div className="sum-grid">
+            <div className="sum-cell">
+              <span>{c.subtotal}</span>
+              <strong>{money(total)}</strong>
             </div>
-            <div className="sum-row">
+            <div className="sum-cell">
               <span>{c.codFee}</span>
-              <span>{pin ? money(fee) : c.pinFirst}</span>
+              <strong className={pin ? '' : 'is-pending'}>{pin ? money(fee) : c.pinFirst}</strong>
+              {pin && (
+                <small>{c.distance}: {kmText}{pin.checking ? '…' : pin.road ? '' : ` (${c.straight})`}</small>
+              )}
             </div>
-          </>
+          </div>
         )}
         <div className="sum-row total"><span>{c.total}</span><span>{money(grand)}</span></div>
         {hasOnRequest && <p className="hint">{c.onRequestHint}</p>}
@@ -332,6 +344,7 @@ export default function CartApp({ wa, areas, store }: Props) {
 
         <h4>{c.details}</h4>
         <div className="order-form">
+          <div className="row2 contact">
           <label>
             {c.name} *
             <input
@@ -342,15 +355,29 @@ export default function CartApp({ wa, areas, store }: Props) {
               autoComplete="name"
               onChange={(e) => {
                 setName(e.target.value);
-                try {
-                  localStorage.setItem(NAME_KEY, e.target.value);
-                } catch {
-                  /* ignore */
-                }
+                remember(NAME_KEY, e.target.value);
               }}
             />
             {showErr(errors.name)}
           </label>
+
+          <label>
+            {c.phone} *
+            <input
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              maxLength={20}
+              placeholder={c.phonePh}
+              autoComplete="tel"
+              onChange={(e) => {
+                setPhone(e.target.value);
+                remember(PHONE_KEY, e.target.value);
+              }}
+            />
+            {showErr(errors.phone)}
+          </label>
+          </div>
 
           <div>
             <span className="form-label">{c.method} *</span>
@@ -366,16 +393,19 @@ export default function CartApp({ wa, areas, store }: Props) {
 
           {method === 'delivery' && (
             <label>
-              {c.area} *
-              {areas.length > 0 ? (
-                <select value={area} onChange={(e) => setArea(e.target.value)}>
-                  <option value="">{c.chooseArea}</option>
-                  {areas.map((a) => <option key={a} value={a}>{a}</option>)}
-                </select>
-              ) : (
-                <input type="text" value={area} onChange={(e) => setArea(e.target.value)} />
-              )}
-              {showErr(errors.area)}
+              {c.address} *
+              <textarea
+                rows={3}
+                maxLength={300}
+                placeholder={c.addressPh}
+                autoComplete="street-address"
+                value={address}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  remember(ADDRESS_KEY, e.target.value);
+                }}
+              />
+              {showErr(errors.address)}
             </label>
           )}
 
@@ -388,23 +418,17 @@ export default function CartApp({ wa, areas, store }: Props) {
             </div>
           )}
 
-          <div className="row2">
-            <label>
-              {c.date} *
-              <input type="date" value={date} min={minDate} onChange={(e) => setDate(e.target.value)} />
-              {showErr(errors.date)}
-            </label>
-            <label>
-              {c.time}
-              <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-            </label>
-          </div>
+          <label>
+            {c.date} *
+            <input type="date" value={date} min={minDate} onChange={(e) => setDate(e.target.value)} />
+            {showErr(errors.date)}
+          </label>
 
           <label>
             {c.note}
             <textarea
               id="orderNote"
-              rows={3}
+              rows={2}
               maxLength={300}
               placeholder={c.notePh}
               value={note}

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createPublicClient } from '@/lib/supabase/public';
 import { validId } from '@/lib/format';
 import { validLat, validLng } from '@/lib/delivery';
+import { normaliseWhatsApp } from '@/lib/validate';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +45,13 @@ export async function POST(request: NextRequest) {
   const km = Number(body.distance_km);
   const hasPin = method === 'delivery' && body.lat != null && body.lng != null && validLat(lat) && validLng(lng);
 
+  // Contact details: phone for every order, full address for delivery only
+  const phone = normaliseWhatsApp(str(body.phone, 30));
+  const address = method === 'delivery' ? str(body.address, 300) : '';
+  if (!phone || (method === 'delivery' && !address)) {
+    return NextResponse.json({ error: 'Missing details' }, { status: 400 });
+  }
+
   const db = createPublicClient();
   const base = {
     p_customer: name,
@@ -55,12 +63,15 @@ export async function POST(request: NextRequest) {
     p_lang: body.lang === 'en' ? 'en' : 'ms',
     p_items: items,
   };
-  let { data, error } = await db.rpc('create_order', {
+  const withPin = {
     ...base,
     p_lat: hasPin ? lat : null,
     p_lng: hasPin ? lng : null,
     p_distance_km: hasPin && Number.isFinite(km) && km >= 0 ? Math.min(km, 1000) : null,
-  });
+  };
+  let { data, error } = await db.rpc('create_order', { ...withPin, p_phone: phone, p_address: address || null });
+  // Migration 005 not run yet: still save the order (without phone/address)
+  if (error?.code === 'PGRST202') ({ data, error } = await db.rpc('create_order', withPin));
   // Migration 004 not run yet: still save the order (without the pin)
   if (error?.code === 'PGRST202') ({ data, error } = await db.rpc('create_order', base));
   if (error) return NextResponse.json({ error: 'Could not save order' }, { status: 422 });
