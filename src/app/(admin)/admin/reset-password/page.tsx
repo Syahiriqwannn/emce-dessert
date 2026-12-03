@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: { absolute: 'Set New Password | EMCÈ
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
-/** Reached from the reset email (recovery session) or "Change password" in the sidebar. */
+/** Reached from the reset email (recovery session) or "Change Password" in Admin > Settings. */
 export default async function ResetPasswordPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const supabase = await createClient();
