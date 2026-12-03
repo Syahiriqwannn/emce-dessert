@@ -4,6 +4,7 @@ import { saveSettingsAction, type SettingsFormState } from '@/app/(admin)/admin/
 import { SETTINGS_FIELDS } from '@/app/(admin)/admin/settings-fields';
 import { DEFAULT_STORE } from '@/lib/delivery';
 import { WEEKDAYS } from '@/lib/booking';
+import ClosedDatesCalendar from './ClosedDatesCalendar';
 
 /** Website settings (business info, WhatsApp number, delivery, hours). */
 export default function SettingsForm({ initial, saved = false }: { initial: Record<string, string>; saved?: boolean }) {
@@ -68,6 +69,16 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
     },
   ];
   const closedDays = (vals.closed_weekdays ?? '').split(',');
+  // Weekly closed days, kept live so the closed-dates calendar can show them (reset after each save attempt)
+  const savedWeekly = closedDays.filter((x) => /^[0-6]$/.test(x)).map(Number);
+  const [weeklyState, setWeekly] = useState({ seq: state.seq, days: savedWeekly });
+  const weekly = weeklyState.seq === state.seq ? weeklyState.days : savedWeekly;
+  const toggleWeekly = (d: number, on: boolean) =>
+    setWeekly({ seq: state.seq, days: on ? [...new Set([...weekly, d])] : weekly.filter((x) => x !== d) });
+  const markDirty = () => {
+    setDirty(true);
+    setJustSaved(false);
+  };
 
   return (
     <>
@@ -80,7 +91,7 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
         action={formAction}
         className="settings-layout"
         key={state.seq}
-        onInput={() => { setDirty(true); setJustSaved(false); }}
+        onInput={markDirty}
         onSubmit={() => setDirty(false)}
       >
         {sections.map((section) => (
@@ -100,15 +111,25 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
                         <legend>{f.label}</legend>
                         {WEEKDAYS.en.map((day, i) => (
                           <label key={day} className="weekday-pick">
-                            <input type="checkbox" name="closed_weekdays" value={i} defaultChecked={closedDays.includes(String(i))} />
+                            <input
+                              type="checkbox"
+                              name="closed_weekdays"
+                              value={i}
+                              defaultChecked={closedDays.includes(String(i))}
+                              onChange={(e) => toggleWeekly(i, e.target.checked)}
+                            />
                             <span>{day.slice(0, 3)}</span>
                           </label>
                         ))}
                       </fieldset>
+                    ) : f.key === 'closed_dates' ? (
+                      <span className="settings-flabel">{f.label}</span>
                     ) : (
                       <label htmlFor={`setting-${f.key}`}>{f.label}</label>
                     )}
-                    {f.type === 'weekdays' ? null : f.type === 'number' ? (
+                    {f.type === 'weekdays' ? null : f.key === 'closed_dates' ? (
+                      <ClosedDatesCalendar name={f.key} initial={vals[f.key] ?? ''} weekly={weekly} onChange={markDirty} />
+                    ) : f.type === 'number' ? (
                       <input
                         id={`setting-${f.key}`}
                         type="number"
@@ -149,7 +170,7 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
                     )}
                     {f.key === 'closed_weekdays' && <p className="hint">Tick your weekly rest days. Customers can&apos;t pick these.</p>}
                     {f.key === 'closed_dates' && (
-                      <p className="hint">Separate with commas, e.g. 25/12/2026, 01/01/2027. Past dates can be removed any time.</p>
+                      <p className="hint">Click a day to close it, click again to reopen. Shift-click a second day to close a whole range (e.g. a holiday week).</p>
                     )}
                   </div>
                 );

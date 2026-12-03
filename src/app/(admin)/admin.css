@@ -405,3 +405,41 @@ a.btn-block{display:block}
 .weekday-pick:hover span{border-color:#b7c8bb}
 .weekday-pick input:checked+span{background:#fdecec;border-color:#f0c4c4;color:#b23b30;text-decoration:line-through}
 .weekday-pick input:focus-visible+span{box-shadow:0 0 0 3px rgba(46,107,74,.2)}
+
+/* ===== Settings: closed dates calendar ===== */
+.settings-flabel{display:block;margin:0 0 .45rem;color:#34463a;font-size:.8rem;font-weight:650}
+.cdc{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:1.2rem;align-items:start}
+.cdc-cal{border:1px solid #dedacc;border-radius:12px;padding:.8rem;background:#fff}
+.cdc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.6rem}
+.cdc-head strong{font-size:.95rem;color:var(--green-dark)}
+.cdc-nav{width:32px;height:32px;border-radius:8px;border:1px solid #dedacc;background:#fff;font-size:1.1rem;line-height:1;cursor:pointer;color:var(--green)}
+.cdc-nav:hover:not(:disabled){background:var(--soft)}
+.cdc-nav:disabled{opacity:.35;cursor:default}
+.cdc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cdc-dow{text-align:center;font-size:.68rem;font-weight:700;letter-spacing:.04em;color:var(--muted);padding:.2rem 0 .35rem;text-transform:uppercase}
+.cdc-dow.is-weekly{color:#b23b30}
+.cdc-day{aspect-ratio:1;min-height:34px;border:1px solid transparent;border-radius:8px;background:#faf9f5;font:600 .82rem var(--ff-body),sans-serif;color:var(--ink);cursor:pointer;transition:background .12s,border-color .12s}
+.cdc-day:hover:not(:disabled){border-color:var(--green-mid);background:#fff}
+.cdc-day:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.cdc-day.is-today{border-color:var(--green);color:var(--green)}
+.cdc-day.is-weekly{background:repeating-linear-gradient(135deg,#fdf1f1 0 5px,#fbe4e4 5px 10px);color:#b23b30}
+.cdc-day.is-closed{background:#c0392b;border-color:#c0392b;color:#fff}
+.cdc-day.is-closed:hover:not(:disabled){background:#a93226;border-color:#a93226}
+.cdc-day.is-past{background:transparent;color:#c5c9c3;cursor:default}
+.cdc-day.is-past.is-closed{background:#f1d6d3;border-color:transparent;color:#a77}
+.cdc-legend{display:flex;flex-wrap:wrap;gap:.4rem .9rem;margin-top:.7rem;font-size:.72rem;color:var(--muted)}
+.cdc-legend span{display:inline-flex;align-items:center;gap:.35rem}
+.cdc-key{display:inline-block;width:12px;height:12px;border-radius:4px;border:1px solid transparent}
+.cdc-key.is-closed{background:#c0392b}
+.cdc-key.is-weekly{background:repeating-linear-gradient(135deg,#fdf1f1 0 3px,#fbe4e4 3px 6px);border-color:#f0c4c4}
+.cdc-key.is-today{border-color:var(--green)}
+.cdc-list-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-bottom:.5rem}
+.cdc-list-head strong{font-size:.85rem;color:var(--green-dark)}
+.cdc-chips{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 .6rem;padding:0;max-height:220px;overflow:auto}
+.cdc-chips li{display:inline-flex;align-items:center;gap:.2rem;background:#fdecec;color:#a02929;border:1px solid #f5cccc;border-radius:999px;padding:.2rem .3rem .2rem .7rem;font-size:.78rem;font-weight:600}
+.cdc-chips button{border:0;background:transparent;color:inherit;cursor:pointer;width:22px;height:22px;border-radius:50%;font-size:.75rem}
+.cdc-chips button:hover{background:#f6d0d0}
+.cdc-link{border:0;background:none;padding:0;color:var(--green-mid);font:600 .78rem var(--ff-body),sans-serif;cursor:pointer;text-decoration:underline}
+.cdc-link:hover{color:var(--green-dark)}
+.cdc .hint{margin:0}
+@media (max-width:760px){.cdc{grid-template-columns:1fr}}
