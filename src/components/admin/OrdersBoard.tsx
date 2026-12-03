@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { bulkOrdersAction, deleteOrderAction, updateOrderStatusAction } from '@/app/(admin)/admin/actions';
 import { money } from '@/lib/format';
 import type { OrderStatus } from '@/lib/types';
@@ -145,9 +145,9 @@ export default function OrdersBoard({
   const [q, setQ] = useState('');
   const [method, setMethod] = useState<'' | 'pickup' | 'delivery'>('');
   const [selecting, setSelecting] = useState(false);
-  const [sel, setSel] = useState<number[]>([]);
+  const [picked, setSel] = useState<number[]>([]);
   const [openId, setOpenId] = useState<number | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
+  const [refreshing, startRefresh] = useTransition(); // true until the refreshed data has arrived
 
   const back = filter ? `/admin/orders?status=${filter}` : '/admin/orders';
   const all = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -170,12 +170,11 @@ export default function OrdersBoard({
     });
   }, [orders, q, method]);
 
-  // Data changed (after save / refresh): drop selections that no longer exist
-  useEffect(() => {
+  // Selected orders that still exist (deleted ones drop out after a save / refresh)
+  const sel = useMemo(() => {
     const ids = new Set(orders.map((o) => o.id));
-    setSel((s) => s.filter((id) => ids.has(id)));
-    setRefreshing(false);
-  }, [orders]);
+    return picked.filter((id) => ids.has(id));
+  }, [orders, picked]);
 
   const open = orders.find((o) => o.id === openId) ?? null;
 
@@ -222,8 +221,7 @@ export default function OrdersBoard({
             title="Refresh"
             aria-label="Refresh"
             onClick={() => {
-              setRefreshing(true);
-              router.refresh();
+              startRefresh(() => router.refresh());
             }}
           >
             <span className={refreshing ? 'ob-spin' : ''}>⟳</span>

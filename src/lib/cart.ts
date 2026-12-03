@@ -1,4 +1,5 @@
 'use client';
+import { useSyncExternalStore } from 'react';
 /**
  * Cart stored in the browser (localStorage) - same format/key as the PHP site's script.js,
  * so a customer's existing cart keeps working after the migration.
@@ -26,6 +27,31 @@ export function loadCart(): CartLine[] {
   }
 }
 
+// Snapshot for useCart(): re-parse only when the stored text changes, so React gets the same array back
+let snapRaw: string | null | undefined;
+let snapCart: CartLine[] = [];
+function cartSnapshot(): CartLine[] {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {
+    /* storage disabled */
+  }
+  if (raw !== snapRaw) {
+    snapRaw = raw;
+    snapCart = loadCart();
+  }
+  return snapCart;
+}
+
+/**
+ * The cart as React state, kept in sync with localStorage (this tab + other tabs).
+ * null while the page is still being hydrated (the server can't see the cart).
+ */
+export function useCart(): CartLine[] | null {
+  return useSyncExternalStore(onCartChange, cartSnapshot, () => null);
+}
+
 export function saveCart(c: CartLine[]): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(c));
@@ -42,10 +68,6 @@ export function addToCart(pid: number, vid: number, qty: number, addons: number[
   if (hit) hit.qty = Math.min(99, hit.qty + qty);
   else cart.push(sorted.length ? { pid, vid: vid || 0, qty, addons: sorted } : { pid, vid: vid || 0, qty });
   saveCart(cart);
-}
-
-export function cartCount(): number {
-  return loadCart().reduce((a, i) => a + (i.qty || 0), 0);
 }
 
 /** Subscribe to cart changes (this tab + other tabs). Returns an unsubscribe function. */

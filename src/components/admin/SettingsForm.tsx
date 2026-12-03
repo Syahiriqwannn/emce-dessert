@@ -12,7 +12,16 @@ const SECTION_ICONS: Record<string, string> = {
   operations: '🛵',
   dates: '📅',
   security: '🔒',
+  backup: '💾',
 };
+
+/** CSV downloads (see app/(admin)/admin/export/[kind]/route.ts). */
+const BACKUPS = [
+  { kind: 'orders', icon: '🧾', title: 'Orders', text: 'Every order with customer, delivery, totals and items' },
+  { kind: 'order-items', icon: '📋', title: 'Order items', text: 'One row per item ordered (for sales analysis)' },
+  { kind: 'products', icon: '🍰', title: 'Products', text: 'Prices, variations, add-ons, availability' },
+  { kind: 'settings', icon: '⚙️', title: 'Settings', text: 'Business info, order dates, shop location' },
+];
 
 /** Website settings (business info, WhatsApp number, delivery, hours). */
 export default function SettingsForm({ initial, saved = false }: { initial: Record<string, string>; saved?: boolean }) {
@@ -202,6 +211,28 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
             <span className="settings-security-icon" aria-hidden="true">🔑</span>
             <div><strong>Password</strong><p className="hint">Change the password used to sign in to the admin panel.</p></div>
             <a className="btn btn-outline btn-sm" href="/admin/reset-password">Change Password</a>
+          </div>
+        </section>
+        <section className="card settings-card settings-backup" data-tone="backup" aria-labelledby="settings-backup-title">
+          <header className="settings-card-head">
+            <span className="settings-icon" aria-hidden="true">{SECTION_ICONS.backup}</span>
+            <div>
+              <span className="settings-kicker">Backup</span>
+              <h2 id="settings-backup-title">Data Backup</h2>
+              <p>Download your data as CSV files (open in Excel or Google Sheets). Keep a copy somewhere safe, e.g. once a week.</p>
+            </div>
+          </header>
+          <div className="backup-grid">
+            {BACKUPS.map((b) => (
+              <a key={b.kind} className="backup-item" href={`/admin/export/${b.kind}`} download>
+                <span className="backup-ico" aria-hidden="true">{b.icon}</span>
+                <span className="backup-text">
+                  <strong>{b.title}</strong>
+                  <small>{b.text}</small>
+                </span>
+                <span className="backup-dl" aria-hidden="true">⬇</span>
+              </a>
+            ))}
           </div>
         </section>
         <div className={`settings-savebar ${status.cls}`}>

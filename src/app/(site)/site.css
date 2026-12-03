@@ -533,3 +533,7 @@ img,svg{max-width:100%}
 .odp-key.is-closed{background:repeating-linear-gradient(135deg,#fdf1f1 0 3px,#fbe2e2 3px 6px);border:1px solid #f0c4c4}
 .odp-key.is-full{background:#fff3df;border:1px solid #f2d9ad}
 @media (max-width:640px){.odp-field{font-size:16px}.odp-day{min-height:38px}}
+
+/* In-cart bar default (before it's tapped): lines shown on wide screens, folded on phones */
+@media (max-width:900px){.incart.is-auto .incart-body{display:none}}
+@media (min-width:901px){.incart.is-auto .incart-chev{transform:rotate(180deg)}}

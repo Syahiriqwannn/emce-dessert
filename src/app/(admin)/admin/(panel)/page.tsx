@@ -22,10 +22,13 @@ interface OrderLite {
   order_items: { product_name: string; qty: number }[];
 }
 
+/** The date `n` days before now (kept outside the component: reading the clock isn't part of rendering). */
+const daysAgo = (n: number) => new Date(Date.now() - n * 24 * 3600 * 1000);
+
 export default async function DashboardPage() {
   const { supabase } = await requireAdmin();
   const head = { count: 'exact' as const, head: true };
-  const since = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
+  const since = daysAgo(30).toISOString();
 
   const [total, cats, active, newOrders, recent, ordersRes] = await Promise.all([
     supabase.from('products').select('id', head),
@@ -48,10 +51,10 @@ export default async function DashboardPage() {
   const orders = (ordersRes.data ?? []) as OrderLite[];
 
   // ---- orders per day (last 7 days) ----
-  const today = dayKey(new Date());
+  const today = dayKey(daysAgo(0));
   const days: { key: string; orders: number; sales: number }[] = [];
   for (let i = 6; i >= 0; i--) {
-    days.push({ key: dayKey(new Date(Date.now() - i * 24 * 3600 * 1000)), orders: 0, sales: 0 });
+    days.push({ key: dayKey(daysAgo(i)), orders: 0, sales: 0 });
   }
   for (const o of orders) {
     const d = days.find((x) => x.key === dayKey(new Date(o.created_at)));

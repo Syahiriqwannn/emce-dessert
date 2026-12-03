@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { codFee, COD_RADIUS_KM, type LatLng } from '@/lib/delivery';
 import type { Pin } from './DeliveryMap';
 import { useEffect, useMemo, useState } from 'react';
-import { loadCart, saveCart, type CartLine } from '@/lib/cart';
+import { saveCart, useCart, type CartLine } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { normaliseWhatsApp } from '@/lib/validate';
 import { dateProblem, earliestDate, WEEKDAYS, type BookingInfo, type DateProblem } from '@/lib/booking';
@@ -41,6 +41,16 @@ const PHONE_KEY = 'emce_customer_phone';
 const ADDRESS_KEY = 'emce_customer_address';
 
 /** Remember the customer's details on this device for next time. */
+/** A saved detail ('' on the server; the form only shows after hydration, so there's no mismatch). */
+const stored = (key: string) => {
+  if (typeof window === 'undefined') return '';
+  try {
+    return localStorage.getItem(key) ?? '';
+  } catch {
+    return '';
+  }
+};
+
 const remember = (key: string, value: string) => {
   try {
     localStorage.setItem(key, value);
@@ -57,15 +67,16 @@ export default function CartApp({ wa, store, booking }: Props) {
   const { t, lang } = useT();
   const c = t.cart;
   const [sending, setSending] = useState(false);
-  const [cart, setCart] = useState<CartLine[] | null>(null);
-  const [info, setInfo] = useState<Record<number, CartProduct>>({});
+  const cart = useCart(); // null until hydrated, then live from localStorage
+  // Fresh product data by id (null = no longer available), fetched for ids we don't have yet
+  const [info, setInfo] = useState<Record<number, CartProduct | null>>({});
+  const [loadError, setLoadError] = useState(false);
   const [sel, setSel] = useState<number[]>([]); // selected line indexes (multi-select)
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
-  // Order details
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
+  // Order details (name / phone / address remembered on this device)
+  const [name, setName] = useState(() => stored(NAME_KEY));
+  const [phone, setPhone] = useState(() => stored(PHONE_KEY));
+  const [address, setAddress] = useState(() => stored(ADDRESS_KEY));
   const [method, setMethod] = useState<'pickup' | 'delivery'>('pickup');
   const [date, setDate] = useState('');
   const [note, setNote] = useState('');
@@ -77,45 +88,39 @@ export default function CartApp({ wa, store, booking }: Props) {
   const { rules, today } = booking;
   const minDate = earliestDate(rules, today, full);
 
+  // Load prices / availability for products in the cart that we haven't fetched yet
+  const missing = cart ? [...new Set(cart.map((i) => i.pid))].filter((id) => !(id in info)).join(',') : '';
   useEffect(() => {
-    try {
-      setName(localStorage.getItem(NAME_KEY) ?? '');
-      setPhone(localStorage.getItem(PHONE_KEY) ?? '');
-      setAddress(localStorage.getItem(ADDRESS_KEY) ?? '');
-    } catch {
-      /* ignore */
-    }
-    const items = loadCart();
-    setCart(items);
-    if (!items.length) {
-      setStatus('ready');
-      return;
-    }
-    const ids = [...new Set(items.map((i) => i.pid))].join(',');
-    fetch(`/api/cart-data?ids=${ids}`, { cache: 'no-store' })
+    if (!missing) return;
+    let stale = false;
+    fetch(`/api/cart-data?ids=${missing}`, { cache: 'no-store' })
       .then((r) => {
         if (!r.ok) throw new Error();
         return r.json();
       })
       .then((d: { products?: CartProduct[] }) => {
-        const map: Record<number, CartProduct> = {};
-        (d.products ?? []).forEach((p) => (map[p.id] = p));
-        setInfo(map);
-        setStatus('ready');
+        if (stale) return;
+        setInfo((prev) => {
+          const next = { ...prev };
+          for (const id of missing.split(',')) next[Number(id)] = null; // not returned = gone
+          for (const p of d.products ?? []) next[p.id] = p;
+          return next;
+        });
       })
-      .catch(() => setStatus('error'));
-  }, []);
+      .catch(() => {
+        if (!stale) setLoadError(true);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [missing]);
 
   const update = (next: CartLine[], keepSel = false) => {
-    saveCart(next);
-    setCart([...next]);
+    saveCart(next); // useCart() re-renders with the new cart
     if (!keepSel) setSel([]); // indexes shift after removals
   };
 
   const { lines, total, hasOnRequest, orderable } = useMemo(() => {
-    let total = 0;
-    let hasOnRequest = false;
-    let orderable = 0;
     const lines: Line[] = (cart ?? []).map((it, idx) => {
       const p = info[it.pid];
       if (!p) return { idx, it, extras: [], bad: c.gone };
@@ -127,14 +132,18 @@ export default function CartApp({ wa, store, booking }: Props) {
       if (!p.active) return { idx, it, p, v, extras: ex, bad: c.soldOut };
       const base = v ? v.price : p.price;
       const unit = base === null ? null : base + ex.reduce((s, a) => s + a.price, 0);
-      if (unit === null) hasOnRequest = true;
-      else total += unit * it.qty;
-      orderable++;
       return { idx, it, p, v, extras: ex, unit };
     });
-    return { lines, total, hasOnRequest, orderable };
+    const ok = lines.filter((l) => !l.bad);
+    return {
+      lines,
+      total: ok.reduce((sum, l) => (l.unit == null ? sum : sum + l.unit * l.it.qty), 0),
+      hasOnRequest: ok.some((l) => l.unit === null),
+      orderable: ok.length,
+    };
   }, [cart, info, c]);
 
+  const status: 'loading' | 'ready' | 'error' = loadError ? 'error' : cart === null || missing ? 'loading' : 'ready';
   if (status === 'loading' || cart === null) {
     return <p className="muted center">{c.loading}</p>;
   }
@@ -258,8 +267,8 @@ export default function CartApp({ wa, store, booking }: Props) {
       /* still send the WhatsApp message even if saving failed */
     }
     const link = buildLink(orderId);
-    if (win) win.location.href = link;
-    else window.location.href = link;
+    if (win) win.location.assign(link);
+    else window.location.assign(link);
     setSending(false);
   };
 

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
-import { addToCart, loadCart, onCartChange, saveCart, toast, type CartLine } from '@/lib/cart';
+import { useRef, useState } from 'react';
+import { addToCart, loadCart, saveCart, toast, useCart, type CartLine } from '@/lib/cart';
 import { money } from '@/lib/format';
 import type { Addon, Variation } from '@/lib/types';
 import { useT } from '@/components/LangProvider';
@@ -30,18 +30,12 @@ export default function ProductBuyBox({
   const [picks, setPicks] = useState<Record<number, number>>({});
   const [extras, setExtras] = useState<number[]>([]);
   const [qty, setQty] = useState('1');
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const cart = useCart() ?? []; // live: this tab + other tabs
   const listRef = useRef<HTMLDivElement>(null);
-  const [panelOpen, setPanelOpen] = useState(false);
-
-  // Keep the "In your cart" panel in sync (this tab + other tabs)
-  useEffect(() => {
-    const sync = () => setCart(loadCart());
-    sync();
-    // Lines shown by default on wide screens; on phones the bar stays compact until tapped
-    setPanelOpen(window.matchMedia('(min-width: 901px)').matches);
-    return onCartChange(sync);
-  }, []);
+  // null = default from CSS (lines shown on wide screens, folded on phones) until the bar is tapped
+  const [panelOpen, setPanelOpen] = useState<boolean | null>(null);
+  const togglePanel = () =>
+    setPanelOpen((o) => !(o ?? window.matchMedia('(min-width: 901px)').matches));
 
   const clamp = (v: string | number) => {
     let q = parseInt(String(v), 10);
@@ -124,14 +118,14 @@ export default function ProductBuyBox({
 
   // Live cart preview: a compact bar that sticks under the navbar; tap to show / hide the lines.
   const cartPanel = (
-    <aside className={`incart${panelOpen ? ' is-open' : ''}`} aria-live="polite">
+    <aside className={`incart ${panelOpen === null ? 'is-auto' : panelOpen ? 'is-open' : 'is-closed'}`} aria-live="polite">
       <div className="incart-bar">
         <button
           type="button"
           className="incart-toggle"
-          aria-expanded={panelOpen}
+          aria-expanded={panelOpen ?? undefined}
           aria-controls="incart-lines"
-          onClick={() => setPanelOpen((o) => !o)}
+          onClick={togglePanel}
         >
           <span className="incart-head">
             <strong>🛒 {t.detail.inCart}</strong>
@@ -146,7 +140,7 @@ export default function ProductBuyBox({
         </button>
         {cartTotal > 0 && <Link className="incart-link" href="/cart">{t.detail.viewCart}</Link>}
       </div>
-      {panelOpen && (
+      {panelOpen !== false && (
         <div id="incart-lines" className="incart-body">
           {mine.length === 0 ? (
             <p className="incart-empty">{t.detail.inCartEmpty}</p>

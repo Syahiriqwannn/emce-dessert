@@ -576,3 +576,15 @@ tr.is-sel td{background:#f1f7f2}
   table.responsive td.sel-cell::before{display:none}
   .bulk-btns{margin-left:0;width:100%}.bulk-btns .btn{flex:1}
 }
+
+/* ===== Settings: data backup ===== */
+.settings-card[data-tone=backup]{--tone:#7a5cb8;--tone-soft:#f1ecfa;--tone-ink:#4b3484;grid-column:1/-1;order:1}
+.backup-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.7rem}
+.backup-item{display:flex;align-items:center;gap:.75rem;padding:.85rem .9rem;border:1px solid #ece6d6;border-radius:14px;background:#fbfaf6;color:var(--ink);transition:border-color .15s,background .15s,transform .15s,box-shadow .15s}
+.backup-item:hover{border-color:var(--tone);background:#fff;transform:translateY(-1px);box-shadow:0 8px 20px -12px color-mix(in srgb,var(--tone) 60%,transparent)}
+.backup-item:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
+.backup-ico{flex:0 0 40px;height:40px;display:grid;place-items:center;border-radius:12px;background:var(--tone-soft);font-size:1.15rem}
+.backup-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem}
+.backup-text strong{font-size:.9rem;color:#1d2b22}
+.backup-text small{font-size:.74rem;color:var(--muted);line-height:1.35}
+.backup-dl{flex:0 0 32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--tone);color:#fff;font-size:.85rem}

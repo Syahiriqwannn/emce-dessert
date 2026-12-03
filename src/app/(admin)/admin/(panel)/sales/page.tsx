@@ -16,17 +16,20 @@ const dateLabel = (key: string, month = false) => new Intl.DateTimeFormat('en-GB
 const statusNames: Record<string, string> = { new: 'New', confirmed: 'Confirmed', completed: 'Completed', cancelled: 'Cancelled' };
 const badge: Record<string, string> = { new: 'star', confirmed: 'on', completed: 'done', cancelled: 'off' };
 
+/** The date `n` days before now (kept outside the component: reading the clock isn't part of rendering). */
+const daysAgo = (n: number) => new Date(Date.now() - n * 86400000);
+
 export default async function SalesPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const { supabase } = await requireAdmin();
   const validDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
   const preset = typeof sp.preset === 'string' ? sp.preset : '7days';
   const status = (['all', 'paid', 'pending', 'cancelled'].includes(String(sp.status)) ? sp.status : 'all') as StatusFilter;
-  const today = dayKey(new Date());
+  const today = dayKey(daysAgo(0));
   let start = validDate(sp.start), end = validDate(sp.end);
   if (!start && !end) {
     if (preset === 'today') start = end = today;
-    else if (preset === '7days') [start, end] = [dayKey(new Date(Date.now() - 6 * 86400000)), today];
+    else if (preset === '7days') [start, end] = [dayKey(daysAgo(6)), today];
     else if (preset === 'month') [start, end] = [`${today.slice(0, 7)}-01`, today];
   }
   let query = supabase.from('orders').select('id, created_at, customer_name, total, status, order_items(product_name, qty, unit_price, products(categories(category_name)))').order('created_at', { ascending: false });

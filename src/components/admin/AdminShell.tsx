@@ -31,7 +31,12 @@ export default function AdminShell({ userLabel, children }: { userLabel: string;
   const [open, setOpen] = useState(false);
   const { key, title } = pageInfo(pathname);
 
-  useEffect(() => setOpen(false), [pathname]);
+  // Close the mobile menu after navigating (adjusting state during render, no extra effect pass)
+  const [shownPath, setShownPath] = useState(pathname);
+  if (shownPath !== pathname) {
+    setShownPath(pathname);
+    setOpen(false);
+  }
 
   // Share the sticky top bar's real height (--topbar-h) so sticky panels can sit just below it
   const topbarRef = useRef<HTMLElement>(null);

@@ -106,19 +106,22 @@ export default function DeliveryMap({ store, value, onChange, address = '' }: Pr
     };
   }, [address]);
 
-  // Pin -> straight-line distance now, road distance when OSRM answers
-  setPinRef.current = (p: LatLng) => {
-    const km = Math.round(haversineKm(store, p) * 100) / 100;
-    onChange({ ...p, km, road: false, checking: true });
-    abort.current?.abort();
-    const ac = new AbortController();
-    abort.current = ac;
-    routeKm(store, p, ac.signal)
-      .then((r) => onChange({ ...p, km: r.km, road: r.road, checking: false }))
-      .catch(() => {
-        /* aborted by a newer pin */
-      });
-  };
+  // Pin -> straight-line distance now, road distance when OSRM answers.
+  // Kept in a ref (refreshed after each render) so map events always use the latest props.
+  useEffect(() => {
+    setPinRef.current = (p: LatLng) => {
+      const km = Math.round(haversineKm(store, p) * 100) / 100;
+      onChange({ ...p, km, road: false, checking: true });
+      abort.current?.abort();
+      const ac = new AbortController();
+      abort.current = ac;
+      routeKm(store, p, ac.signal)
+        .then((r) => onChange({ ...p, km: r.km, road: r.road, checking: false }))
+        .catch(() => {
+          /* aborted by a newer pin */
+        });
+    };
+  });
 
   useEffect(() => {
     let cancelled = false;

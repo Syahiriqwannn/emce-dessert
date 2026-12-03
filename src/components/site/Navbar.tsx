@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { cartCount, onCartChange } from '@/lib/cart';
+import { useCart } from '@/lib/cart';
 import { LangToggle, useT } from '@/components/LangProvider';
 
 export default function Navbar({ waHref }: { waHref: string }) {
@@ -10,16 +10,9 @@ export default function Navbar({ waHref }: { waHref: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [count, setCount] = useState(0);
+  const count = (useCart() ?? []).reduce((n, i) => n + (i.qty || 0), 0); // cart badge, live
   const linksRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
-
-  // Cart badge
-  useEffect(() => {
-    const update = () => setCount(cartCount());
-    update();
-    return onCartChange(update);
-  }, []);
 
   // Navbar shadow after scrolling
   useEffect(() => {
