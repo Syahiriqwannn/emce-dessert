@@ -12,11 +12,11 @@ export function toLang(v: string | undefined | null): Lang {
 }
 
 const en = {
-  meta: { home: 'Home', products: 'Products', about: 'About Us', contact: 'Contact', cart: 'My Cart', track: 'Track My Order', notFound: 'Product not found' },
+  meta: { home: 'Home', products: 'Products', about: 'About Us', contact: 'Contact', cart: 'My Cart', notFound: 'Product not found' },
   nav: {
     home: 'Home', products: 'Products', categories: 'Categories', about: 'About Us', contact: 'Contact',
     cart: 'Cart', cartTitle: 'Your cart', admin: 'Admin', adminTitle: 'Admin login (staff only)',
-    whatsapp: 'WhatsApp', toggleMenu: 'Toggle menu', language: 'Language', track: 'Track Order',
+    whatsapp: 'WhatsApp', toggleMenu: 'Toggle menu', language: 'Language',
   },
   footer: {
     explore: 'Explore', order: 'Order', pickup: 'Self-pickup / walk-in:', orderWa: 'Order via WhatsApp',
@@ -116,26 +116,8 @@ const en = {
       greeting: 'Hello EMCE DESSERT, I would like to order:', orderNo: 'Order', total: 'Total', excl: '(excluding price-on-request items)',
       subtotal: 'Subtotal', codFee: 'COD delivery fee', location: 'Location',
       feeExcl: '+ delivery fee', name: 'Name', phone: 'Phone', address: 'Address', method: 'Method', date: 'Date', time: 'Time', note: 'Note',
-      priceOnRequest: 'price on request', thanks: 'Thank you!', track: 'Track your order',
+      priceOnRequest: 'price on request', thanks: 'Thank you!',
     },
-  },
-  track: {
-    title: 'Track My Order', subtitle: 'Check the status of your order with your order number and phone number.',
-    orderNo: 'Order number', orderPh: 'e.g. 128', phone: 'Phone number used for the order', phonePh: 'e.g. 012-345 6789',
-    check: 'Check status', checking: 'Checking…', where: 'Your order number is in the WhatsApp message you sent us (e.g. "Order #128").',
-    notFound: "We couldn't find an order with that number and phone. Please check both and try again.",
-    unavailable: 'Order tracking is not available right now. Please contact us on WhatsApp.',
-    errOrder: 'Please enter your order number.', errPhone: 'Please enter the phone number used for the order.',
-    order: 'Order', hi: (n: string) => `Hi ${n}!`, placed: 'Placed', wanted: 'Date', method: 'Method',
-    steps: { new: 'Received', confirmed: 'Confirmed', completed: 'Completed' },
-    stepText: {
-      new: 'We have received your order and will confirm it on WhatsApp soon.',
-      confirmed: 'Your order is confirmed and being prepared.',
-      completed: 'Your order is complete. Thank you and enjoy!',
-      cancelled: 'This order was cancelled. Contact us on WhatsApp if this is unexpected.',
-    },
-    cancelled: 'Cancelled', items: 'Items', codFee: 'COD delivery fee', total: 'Total', excl: '(excl. price-on-request items)',
-    another: 'Check another order', askWa: 'Ask on WhatsApp',
   },
   error: { title: 'Something went wrong', text: "We couldn't load this page right now. Please try again in a moment.", retry: 'Try again' },
 };
@@ -143,11 +125,11 @@ const en = {
 export type Dict = typeof en;
 
 const ms: Dict = {
-  meta: { home: 'Utama', products: 'Produk', about: 'Tentang Kami', contact: 'Hubungi', cart: 'Troli Saya', track: 'Semak Tempahan', notFound: 'Produk tidak dijumpai' },
+  meta: { home: 'Utama', products: 'Produk', about: 'Tentang Kami', contact: 'Hubungi', cart: 'Troli Saya', notFound: 'Produk tidak dijumpai' },
   nav: {
     home: 'Utama', products: 'Produk', categories: 'Kategori', about: 'Tentang Kami', contact: 'Hubungi',
     cart: 'Troli', cartTitle: 'Troli anda', admin: 'Admin', adminTitle: 'Log masuk admin (staf sahaja)',
-    whatsapp: 'WhatsApp', toggleMenu: 'Buka menu', language: 'Bahasa', track: 'Semak Order',
+    whatsapp: 'WhatsApp', toggleMenu: 'Buka menu', language: 'Bahasa',
   },
   footer: {
     explore: 'Jelajah', order: 'Tempah', pickup: 'Ambil sendiri / walk-in:', orderWa: 'Tempah melalui WhatsApp',
@@ -246,26 +228,8 @@ const ms: Dict = {
       greeting: 'Hai EMCE DESSERT, saya ingin membuat tempahan:', orderNo: 'Tempahan', total: 'Jumlah', excl: '(tidak termasuk item harga atas permintaan)',
       subtotal: 'Jumlah kecil', codFee: 'Caj penghantaran COD', location: 'Lokasi',
       feeExcl: '+ caj penghantaran', name: 'Nama', phone: 'Telefon', address: 'Alamat', method: 'Cara', date: 'Tarikh', time: 'Masa', note: 'Nota',
-      priceOnRequest: 'harga atas permintaan', thanks: 'Terima kasih!', track: 'Semak status tempahan',
+      priceOnRequest: 'harga atas permintaan', thanks: 'Terima kasih!',
     },
-  },
-  track: {
-    title: 'Semak Tempahan', subtitle: 'Semak status tempahan anda dengan no. tempahan dan no. telefon.',
-    orderNo: 'No. tempahan', orderPh: 'cth. 128', phone: 'No. telefon yang digunakan semasa tempah', phonePh: 'cth. 012-345 6789',
-    check: 'Semak status', checking: 'Menyemak…', where: 'No. tempahan ada dalam mesej WhatsApp yang anda hantar (cth. "Tempahan #128").',
-    notFound: 'Tempahan dengan no. dan telefon ini tidak dijumpai. Sila semak kedua-duanya dan cuba lagi.',
-    unavailable: 'Semakan tempahan tidak tersedia sekarang. Sila hubungi kami di WhatsApp.',
-    errOrder: 'Sila masukkan no. tempahan.', errPhone: 'Sila masukkan no. telefon yang digunakan semasa tempah.',
-    order: 'Tempahan', hi: (n: string) => `Hai ${n}!`, placed: 'Ditempah', wanted: 'Tarikh', method: 'Cara',
-    steps: { new: 'Diterima', confirmed: 'Disahkan', completed: 'Selesai' },
-    stepText: {
-      new: 'Kami telah terima tempahan anda dan akan sahkan di WhatsApp tidak lama lagi.',
-      confirmed: 'Tempahan anda telah disahkan dan sedang disediakan.',
-      completed: 'Tempahan anda telah selesai. Terima kasih dan selamat menjamu selera!',
-      cancelled: 'Tempahan ini telah dibatalkan. Hubungi kami di WhatsApp jika ada pertanyaan.',
-    },
-    cancelled: 'Dibatalkan', items: 'Item', codFee: 'Caj penghantaran COD', total: 'Jumlah', excl: '(tidak termasuk item harga atas permintaan)',
-    another: 'Semak tempahan lain', askWa: 'Tanya di WhatsApp',
   },
   error: { title: 'Ada masalah', text: 'Halaman ini tidak dapat dimuatkan sekarang. Sila cuba sebentar lagi.', retry: 'Cuba lagi' },
 };

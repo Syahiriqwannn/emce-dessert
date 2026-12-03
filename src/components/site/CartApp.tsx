@@ -214,7 +214,6 @@ export default function CartApp({ wa, store, booking }: Props) {
     msg += `\n${m.date}: ${fmtDate(date)}`;
     const n = note.trim();
     if (n) msg += `\n${m.note}: ${n}`;
-    if (orderId) msg += `\n\n${m.track}: ${window.location.origin}/track?order=${orderId}`;
     msg += `\n\n${m.thanks}`;
     return `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
   };

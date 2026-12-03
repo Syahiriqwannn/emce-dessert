@@ -106,6 +106,7 @@ once, in order, in the SQL Editor (they never delete data):
 | `003_orders_gallery_sorting.sql` | Orders saved from the cart, product photo gallery, featured order, duplicate |
 | `004_order_location_cod.sql` | Customer map pin + automatic COD delivery fee |
 | `005_order_phone_address.sql` | Customer phone number + full delivery address on orders |
-| `006_booking_rules_tracking.sql` | Order date rules (lead days, closed days, daily limit) + customer "Track order" page |
+| `006_booking_rules_tracking.sql` | Order date rules (lead days, closed days, daily limit) |
+| `007_remove_order_tracking.sql` | Removes the customer "Track order" lookup function (page removed) |
 
 Always run a new migration **before** pushing the code that needs it.

@@ -66,7 +66,6 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
                 <Link href="/products">{t.nav.products}</Link>
                 <Link href="/about">{t.nav.about}</Link>
                 <Link href="/contact">{t.nav.contact}</Link>
-                <Link href="/track">{t.nav.track}</Link>
               </div>
               <div>
                 <h4>{t.footer.order}</h4>

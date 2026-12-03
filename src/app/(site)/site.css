@@ -490,54 +490,6 @@ img,svg{max-width:100%}
   .anim-words .w,.hero-inner>*,.shop-landing-copy>*,.page-banner .container>*,.shop-landing-cats,
   .detail-info>.pill,.detail-info>h1,.detail-info>.detail-price{animation:none}
 }
-
-/* ===== Track my order ===== */
-.track-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:1.6rem;max-width:560px;margin:0 auto}
-.track-form{display:grid;gap:1rem}
-.track-form label{display:block;font-size:.88rem;font-weight:500}
-.track-form input{display:block;width:100%;margin-top:.35rem;padding:.7rem .85rem;border:1px solid rgba(31,77,54,.25);border-radius:10px;font:inherit;font-size:1rem;background:#fff;color:var(--ink)}
-.track-form input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(31,77,54,.12)}
-.track-form input::placeholder{color:#9aa39c}
-.track-form .btn{width:100%}
-.track-form .hint{margin:0;text-align:center}
-.track-form .field-err{margin:0}
-.track-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1.2rem}
-.track-kicker{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.track-head h2{font-size:1.5rem;margin-top:.1rem}
-.track-badge{flex-shrink:0;font-size:.78rem;font-weight:700;padding:.3rem .8rem;border-radius:999px;border:1px solid}
-.track-badge.st-new{background:#fff7e6;color:#a3650a;border-color:#f6dfae}
-.track-badge.st-confirmed{background:#eef0fd;color:#5146b8;border-color:#d6d3f6}
-.track-badge.st-completed{background:#e9f6ee;color:#1f7a45;border-color:#c5e6d1}
-.track-badge.st-cancelled{background:#fdecec;color:#c22f2f;border-color:#f5cccc}
-.track-steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 .8rem}
-.track-steps li{position:relative;display:flex;flex-direction:column;align-items:center;gap:.35rem;font-size:.82rem;color:var(--muted);text-align:center}
-.track-steps li:not(:last-child)::after{content:"";position:absolute;top:16px;left:calc(50% + 22px);right:calc(-50% + 22px);height:2px;background:#e8e1cf}
-.track-steps li.done:not(:last-child)::after{background:var(--green)}
-.track-dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid #e8e1cf;background:#fff;font-weight:700;font-size:.85rem}
-.track-steps li.done{color:var(--green-dark);font-weight:600}
-.track-steps li.done .track-dot{background:var(--green);border-color:var(--green);color:#fff}
-.track-steps li.current{color:var(--green-dark);font-weight:600}
-.track-steps li.current .track-dot{border-color:var(--green);color:var(--green);box-shadow:0 0 0 4px rgba(31,77,54,.12)}
-.track-msg{background:var(--green-soft);color:var(--green-dark);border-radius:10px;padding:.7rem .9rem;font-size:.9rem;margin-bottom:1.1rem}
-.track-cancelled{background:#fdecec;color:#a02929;border-radius:10px;padding:.7rem .9rem;font-size:.9rem;margin-bottom:1.1rem}
-.track-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-bottom:1.2rem}
-.track-meta div{background:#faf7ef;border:1px solid #efe7d4;border-radius:10px;padding:.5rem .65rem;min-width:0}
-.track-meta dt{font-size:.72rem;color:var(--muted)}
-.track-meta dd{font-weight:600;font-size:.88rem;overflow-wrap:anywhere}
-.track-sub{font-size:1rem;margin-bottom:.4rem}
-.track-items{list-style:none;border-top:1px solid #efe7d4}
-.track-items li{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid #efe7d4;font-size:.9rem}
-.track-items small{display:block;color:var(--muted);font-size:.78rem}
-.track-items li>span:last-child{white-space:nowrap;font-weight:600}
-.track-row{display:flex;justify-content:space-between;gap:1rem;padding:.4rem 0;font-size:.9rem;color:var(--muted)}
-.track-total{margin-top:.3rem;padding:.65rem .8rem;border-radius:10px;background:var(--green);color:#fff;font-weight:700}
-.track-actions{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.3rem}
-.track-actions .btn{flex:1 1 180px}
-@media (max-width:560px){
-  .track-card{padding:1.2rem}
-  .track-meta{grid-template-columns:1fr 1fr}
-  .track-head h2{font-size:1.25rem}
-}
 .date-rules{display:block}
 
 /* Delivery map: status of the address -> pin search */
