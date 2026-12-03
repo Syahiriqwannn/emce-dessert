@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import AnimatedText from '@/components/site/AnimatedText';
 import Link from 'next/link';
 import FilterForm from '@/components/site/FilterForm';
 import ProductCard from '@/components/site/ProductCard';
@@ -34,7 +35,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
       {filtering ? (
         <section className="page-banner">
           <div className="container">
-            <h1>{t.products.title}</h1>
+            <h1><AnimatedText text={t.products.title} /></h1>
             <p>{t.products.subtitle}</p>
           </div>
         </section>
@@ -43,7 +44,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
           <div className="container shop-landing-inner">
             <div className="shop-landing-copy">
               <span className="eyebrow">{t.products.landingEyebrow}</span>
-              <h1>{t.products.landingTitle}</h1>
+              <h1><AnimatedText text={t.products.landingTitle} delay={150} step={55} /></h1>
               <p>{t.products.landingText}</p>
               <div className="shop-landing-cta">
                 <a className="btn btn-cream btn-lg" href="#menu">{t.products.browseMenu}</a>

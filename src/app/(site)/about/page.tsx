@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import AnimatedText from '@/components/site/AnimatedText';
 import Link from 'next/link';
 import Nl2br from '@/components/Nl2br';
 import { getSettings } from '@/lib/data';
@@ -16,7 +17,7 @@ export default async function AboutPage() {
   return (
     <>
       <section className="page-banner">
-        <div className="container"><h1>{t.about.title}</h1><p>{setting(s, 'tagline', 'TASTE & SHARE')}</p></div>
+        <div className="container"><h1><AnimatedText text={t.about.title} /></h1><p>{setting(s, 'tagline', 'TASTE & SHARE')}</p></div>
       </section>
 
       <section className="section">

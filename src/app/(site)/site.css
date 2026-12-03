@@ -466,3 +466,27 @@ img,svg{max-width:100%}
 @keyframes dmap-pulse{to{opacity:.55}}
 .dm-pin{width:34px;height:34px;display:grid;place-items:end center;font-size:28px;line-height:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 .dm-pin.store{font-size:24px}
+
+/* ===== Entrance motion on page load (runs once; off for reduced motion) ===== */
+/* Heading words: fade + rise + un-blur, one after another */
+.anim-words .w{display:inline-block;animation:intro-word .8s cubic-bezier(.22,1,.36,1) both;
+  animation-delay:calc(var(--wd,0ms) + var(--i,0) * var(--ws,70ms))}
+@keyframes intro-word{from{opacity:0;transform:translateY(.4em);filter:blur(5px)}}
+/* Text around the heading: gentle fade-up, staggered after the title */
+.hero-inner>:not(h1),.shop-landing-copy>:not(h1),.page-banner .container>:not(h1),.shop-landing-cats{
+  animation:intro-up .9s cubic-bezier(.22,1,.36,1) both;animation-delay:var(--intro-d,0ms)}
+@keyframes intro-up{from{opacity:0;transform:translateY(14px)}}
+.hero-inner>.eyebrow,.shop-landing-copy>.eyebrow{--intro-d:0ms}
+.hero-inner>p,.shop-landing-copy>p{--intro-d:480ms}
+.hero-inner>.btn,.shop-landing-copy>.shop-landing-cta{--intro-d:640ms}
+.shop-landing-copy>.shop-perks{--intro-d:780ms}
+.shop-landing-cats{--intro-d:420ms}
+.page-banner .container>p{--intro-d:300ms}
+/* Product page title + price */
+.detail-info>.pill,.detail-info>h1,.detail-info>.detail-price{animation:intro-up .8s cubic-bezier(.22,1,.36,1) both}
+.detail-info>h1{animation-delay:90ms}
+.detail-info>.detail-price{animation-delay:180ms}
+@media (prefers-reduced-motion:reduce){
+  .anim-words .w,.hero-inner>*,.shop-landing-copy>*,.page-banner .container>*,.shop-landing-cats,
+  .detail-info>.pill,.detail-info>h1,.detail-info>.detail-price{animation:none}
+}

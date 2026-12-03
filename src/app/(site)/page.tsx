@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import AnimatedText from '@/components/site/AnimatedText';
 import ProductCard from '@/components/site/ProductCard';
 import Nl2br from '@/components/Nl2br';
 import { getCategoriesWithCounts, getFeaturedProducts, getSettings } from '@/lib/data';
@@ -22,7 +23,7 @@ export default async function HomePage() {
       <section className="hero">
         <div className="container hero-inner">
           <span className="eyebrow">{setting(s, 'tagline', 'TASTE & SHARE')}</span>
-          <h1>{t.home.heroTitle}</h1>
+          <h1><AnimatedText text={t.home.heroTitle} delay={150} /></h1>
           <p>{t.home.heroText}</p>
           <Link className="btn btn-cream btn-lg" href="/products">{t.home.explore}</Link>
         </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import AnimatedText from '@/components/site/AnimatedText';
 import { getSettings } from '@/lib/data';
 import { setting, waGeneral } from '@/lib/format';
 import { getT } from '@/lib/i18n-server';
@@ -15,7 +16,7 @@ export default async function ContactPage() {
   return (
     <>
       <section className="page-banner">
-        <div className="container"><h1>{t.contact.title}</h1><p>{t.contact.subtitle}</p></div>
+        <div className="container"><h1><AnimatedText text={t.contact.title} /></h1><p>{t.contact.subtitle}</p></div>
       </section>
 
       <section className="section">

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import AnimatedText from '@/components/site/AnimatedText';
 import CartApp from '@/components/site/CartApp';
 import { getSettings } from '@/lib/data';
 import { waNumber } from '@/lib/format';
@@ -17,7 +18,7 @@ export default async function CartPage() {
   return (
     <>
       <section className="page-banner">
-        <div className="container"><h1>{t.cart.title}</h1><p>{t.cart.subtitle}</p></div>
+        <div className="container"><h1><AnimatedText text={t.cart.title} /></h1><p>{t.cart.subtitle}</p></div>
       </section>
 
       <section className="section">
