@@ -27,6 +27,7 @@ export const FLASH_OK: Record<string, string> = {
   product_added: 'Product added successfully.',
   product_updated: 'Product updated successfully.',
   product_status: 'Product status updated.',
+  featured_order: 'Featured order saved. The homepage now shows them in this order.',
   product_deleted: 'Product deleted.',
   category_added: 'Category added.',
   category_updated: 'Category updated.',

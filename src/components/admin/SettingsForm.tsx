@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useState } from 'react';
 import { saveSettingsAction, type SettingsFormState } from '@/app/(admin)/admin/actions';
 import { SETTINGS_FIELDS } from '@/app/(admin)/admin/settings-fields';
-import { DEFAULT_STORE } from '@/lib/delivery';
+import StoreLocationField from './StoreLocationField';
 import { WEEKDAYS } from '@/lib/booking';
 import ClosedDatesCalendar from './ClosedDatesCalendar';
 
@@ -59,14 +59,14 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
       kicker: 'Contact',
       title: 'Contact & Location',
       description: 'Keep your customer contact details current and easy to find.',
-      fields: ['whatsapp_number', 'business_location', 'store_lat', 'store_lng'],
+      fields: ['whatsapp_number', 'business_location', 'store_location'], // store_location = store_lat + store_lng on a map
     },
     {
       id: 'operations',
       kicker: 'Operations',
       title: 'Orders & Delivery',
-      description: 'Explain delivery coverage, fees, and when customers can collect orders.',
-      fields: ['delivery_areas', 'delivery_fee', 'delivery_time', 'opening_hours'],
+      description: 'Explain delivery coverage and when customers can collect orders. The delivery fee is automatic (from the shop pin above).',
+      fields: ['delivery_areas', 'delivery_time', 'opening_hours'],
     },
     {
       id: 'dates',
@@ -114,6 +114,14 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
             </header>
             <div className="settings-fields">
               {section.fields.map((key) => {
+                if (key === 'store_location') {
+                  return (
+                    <div key={key} className="settings-field settings-field-wide">
+                      <span className="settings-flabel">Shop location (for the delivery distance)</span>
+                      <StoreLocationField initialLat={vals.store_lat ?? ''} initialLng={vals.store_lng ?? ''} onChange={markDirty} />
+                    </div>
+                  );
+                }
                 const f = SETTINGS_FIELDS.find((field) => field.key === key)!;
                 return (
                   <div key={f.key} className={`settings-field${f.type === 'textarea' || f.type === 'weekdays' ? ' settings-field-wide' : ''}`}>
@@ -159,15 +167,7 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
                         type="text"
                         name={f.key}
                         defaultValue={vals[f.key] ?? ''}
-                        inputMode={f.key === 'store_lat' || f.key === 'store_lng' ? 'decimal' : undefined}
-                        placeholder={f.key === 'store_lat' ? `${DEFAULT_STORE.lat} (default)` : f.key === 'store_lng' ? `${DEFAULT_STORE.lng} (default)` : undefined}
                       />
-                    )}
-                    {f.key === 'store_lat' && (
-                      <p className="hint">
-                        On Google Maps, right-click your shop and click the numbers to copy them. Used for the COD fee:
-                        RM5 within 15 km, RM10 beyond. Leave empty to use the default.
-                      </p>
                     )}
                     {f.key === 'whatsapp_number' && (
                       <p className="hint">Use country code and number without “+” or spaces, for example 60123456789.</p>

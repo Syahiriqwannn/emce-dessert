@@ -1,3 +1,4 @@
+import { COD_BASE, COD_EXTRA, COD_RADIUS_KM } from '@/lib/delivery';
 import type { Metadata } from 'next';
 import AnimatedText from '@/components/site/AnimatedText';
 import { getSettings } from '@/lib/data';
@@ -36,7 +37,7 @@ export default async function ContactPage() {
               <div className="ic">🛵</div><h3>{t.contact.deliveryInfo}</h3>
               <p className="small-label">{t.contact.areas}</p>
               <div className="chips">{areas.map((a) => <span key={a} className="chip">{a}</span>)}</div>
-              <p><strong>{t.contact.fee}</strong> {setting(s, 'delivery_fee')}</p>
+              <p><strong>{t.contact.fee}</strong> {t.cart.codShort(COD_RADIUS_KM, COD_BASE, COD_BASE + COD_EXTRA)}</p>
               <p><strong>{t.contact.time}</strong> {setting(s, 'delivery_time')}</p>
             </div>
             <div className="info-card reveal">

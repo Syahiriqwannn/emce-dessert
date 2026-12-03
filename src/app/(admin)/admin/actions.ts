@@ -354,6 +354,31 @@ export async function toggleProductAction(fd: FormData) {
   redirect('/admin/products?ok=product_status');
 }
 
+/** Selected products: mark them all Available or Sold out. */
+export async function bulkProductStatusAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const ids = [...new Set(str(fd, 'ids').split(',').map(validId).filter((n): n is number => !!n))].slice(0, 500);
+  const active = str(fd, 'active');
+  if (!ids.length || (active !== '1' && active !== '0')) redirect('/admin/products?err=invalid_product');
+  const { error } = await supabase.from('products').update({ is_active: active === '1' }).in('id', ids);
+  if (error) redirect('/admin/products?err=db_error');
+  revalidateEverything();
+  redirect('/admin/products?ok=product_status');
+}
+
+/** Featured products in the order dragged on Admin > Products (homepage shows them in this order). */
+export async function saveFeaturedOrderAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const ids = [...new Set(str(fd, 'ids').split(',').map(validId).filter((n): n is number => !!n))].slice(0, 200);
+  if (!ids.length) redirect('/admin/products?err=invalid_product');
+  const results = await Promise.all(
+    ids.map((id, i) => supabase.from('products').update({ sort_order: (i + 1) * 10 }).eq('id', id)),
+  );
+  if (results.some((r) => r.error)) redirect('/admin/products?err=db_error');
+  revalidateEverything();
+  redirect('/admin/products?ok=featured_order');
+}
+
 export async function deleteProductAction(fd: FormData) {
   const { supabase } = await requireAdmin();
   const id = validId(str(fd, 'id'));

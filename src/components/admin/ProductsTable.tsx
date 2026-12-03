@@ -1,7 +1,12 @@
 'use client';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { deleteProductAction, duplicateProductAction, toggleProductAction } from '@/app/(admin)/admin/actions';
+import {
+  bulkProductStatusAction,
+  deleteProductAction,
+  duplicateProductAction,
+  toggleProductAction,
+} from '@/app/(admin)/admin/actions';
 import ConfirmForm from './ConfirmForm';
 
 export interface ProductRow {
@@ -45,6 +50,24 @@ export default function ProductsTable({
 
   const filtering = q !== '' || cat !== '' || status !== '';
 
+  // Bulk select (only rows currently shown can be ticked via "select all")
+  const [sel, setSel] = useState<number[]>([]);
+  const shownIds = shown.map((p) => p.id);
+  const allShownSel = shownIds.length > 0 && shownIds.every((id) => sel.includes(id));
+  const toggle = (id: number) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const toggleAll = () =>
+    setSel((s) => (allShownSel ? s.filter((id) => !shownIds.includes(id)) : [...new Set([...s, ...shownIds])]));
+  const selRows = rows.filter((p) => sel.includes(p.id));
+  const bulk = (active: '1' | '0') => (
+    <form action={bulkProductStatusAction}>
+      <input type="hidden" name="ids" value={sel.join(',')} />
+      <input type="hidden" name="active" value={active} />
+      <button className={`btn btn-sm ${active === '1' ? 'btn-primary' : 'btn-soft'}`} type="submit">
+        {active === '1' ? '✓ Mark available' : 'Mark sold out'}
+      </button>
+    </form>
+  );
+
   return (
     <div className="card">
       <div className="card-head">
@@ -73,14 +96,36 @@ export default function ProductsTable({
         )}
       </div>
 
+      {sel.length > 0 && (
+        <div className="bulk-bar" role="region" aria-label="Bulk actions">
+          <strong>{sel.length} selected</strong>
+          <span className="muted">
+            ({selRows.filter((p) => p.active).length} available · {selRows.filter((p) => !p.active).length} sold out)
+          </span>
+          <div className="bulk-btns">
+            {bulk('1')}
+            {bulk('0')}
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSel([])}>Clear</button>
+          </div>
+        </div>
+      )}
+
       <div className="table-wrap">
         <table className="responsive">
           <thead>
-            <tr><th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Options</th><th>Status</th><th>Actions</th></tr>
+            <tr>
+              <th className="sel-cell">
+                <input type="checkbox" checked={allShownSel} onChange={toggleAll} aria-label="Select all shown products" />
+              </th>
+              <th>Image</th><th>Name</th><th>Category</th><th>Price</th><th>Options</th><th>Status</th><th>Actions</th>
+            </tr>
           </thead>
           <tbody>
             {shown.map((p) => (
-              <tr key={p.id}>
+              <tr key={p.id} className={sel.includes(p.id) ? 'is-sel' : undefined}>
+                <td className="sel-cell" data-label="Select">
+                  <input type="checkbox" checked={sel.includes(p.id)} onChange={() => toggle(p.id)} aria-label={`Select ${p.name}`} />
+                </td>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <td data-label="Image"><img className="thumb" src={p.image} alt="" /></td>
                 <td data-label="Name">
@@ -117,7 +162,7 @@ export default function ProductsTable({
               </tr>
             ))}
             {!shown.length && (
-              <tr><td colSpan={7} className="muted">No products match these filters.</td></tr>
+              <tr><td colSpan={8} className="muted">No products match these filters.</td></tr>
             )}
           </tbody>
         </table>

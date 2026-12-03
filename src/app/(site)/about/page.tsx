@@ -1,3 +1,4 @@
+import { COD_BASE, COD_EXTRA, COD_RADIUS_KM } from '@/lib/delivery';
 import type { Metadata } from 'next';
 import AnimatedText from '@/components/site/AnimatedText';
 import Link from 'next/link';
@@ -39,7 +40,7 @@ export default async function AboutPage() {
             <div className="info-card reveal"><div className="ic">🕒</div><h3>{t.about.pickup}</h3><p>{setting(s, 'opening_hours')}</p></div>
             <div className="info-card reveal">
               <div className="ic">🛵</div><h3>{t.about.delivery}</h3>
-              <p>{setting(s, 'delivery_time')}<br />{t.about.fee}: {setting(s, 'delivery_fee')}</p>
+              <p>{setting(s, 'delivery_time')}<br />{t.about.fee}: {t.cart.codShort(COD_RADIUS_KM, COD_BASE, COD_BASE + COD_EXTRA)}</p>
             </div>
           </div>
           <div className="center mt"><Link className="btn btn-primary" href="/products">{t.about.seeMenu}</Link></div>

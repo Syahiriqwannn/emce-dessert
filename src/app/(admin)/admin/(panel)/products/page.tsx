@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Flash from '@/components/admin/Flash';
+import FeaturedOrder, { type FeaturedItem } from '@/components/admin/FeaturedOrder';
 import ProductsTable, { type ProductRow } from '@/components/admin/ProductsTable';
 import { flashFrom, requireAdmin } from '@/lib/admin';
 import { fail, mapProduct, PRODUCT_SELECT } from '@/lib/data';
@@ -35,9 +36,18 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
     featured: p.is_featured,
   }));
 
+  // Featured products in homepage order (same sort as getFeaturedProducts)
+  const featured: FeaturedItem[] = products
+    .filter((p) => p.is_featured)
+    .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+    .map((p) => ({ id: p.id, name: p.product_name, image: productImage(p.image), active: p.is_active }));
+
   return (
     <>
       <Flash flash={flashFrom(sp)} />
+
+      {/* key: start fresh after a save so the list shows the saved order */}
+      <FeaturedOrder key={featured.map((x) => x.id).join(',')} items={featured} />
 
       <ProductsTable rows={rows} categories={(catRes.data ?? []).map((c) => ({ ...c, id: Number(c.id) }))} />
 
