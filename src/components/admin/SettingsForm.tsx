@@ -6,6 +6,14 @@ import { DEFAULT_STORE } from '@/lib/delivery';
 import { WEEKDAYS } from '@/lib/booking';
 import ClosedDatesCalendar from './ClosedDatesCalendar';
 
+const SECTION_ICONS: Record<string, string> = {
+  brand: '🏪',
+  contact: '📍',
+  operations: '🛵',
+  dates: '📅',
+  security: '🔒',
+};
+
 /** Website settings (business info, WhatsApp number, delivery, hours). */
 export default function SettingsForm({ initial, saved = false }: { initial: Record<string, string>; saved?: boolean }) {
   const [state, formAction, pending] = useActionState<SettingsFormState, FormData>(saveSettingsAction, {
@@ -95,11 +103,14 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
         onSubmit={() => setDirty(false)}
       >
         {sections.map((section) => (
-          <section className="card settings-card" key={section.id} aria-labelledby={`settings-${section.id}`}>
+          <section className="card settings-card" data-tone={section.id} key={section.id} aria-labelledby={`settings-${section.id}`}>
             <header className="settings-card-head">
-              <span className="settings-kicker">{section.kicker}</span>
-              <h2 id={`settings-${section.id}`}>{section.title}</h2>
-              <p>{section.description}</p>
+              <span className="settings-icon" aria-hidden="true">{SECTION_ICONS[section.id]}</span>
+              <div>
+                <span className="settings-kicker">{section.kicker}</span>
+                <h2 id={`settings-${section.id}`}>{section.title}</h2>
+                <p>{section.description}</p>
+              </div>
             </header>
             <div className="settings-fields">
               {section.fields.map((key) => {
@@ -178,14 +189,17 @@ export default function SettingsForm({ initial, saved = false }: { initial: Reco
             </div>
           </section>
         ))}
-        <section className="card settings-card settings-security" aria-labelledby="settings-security-title">
+        <section className="card settings-card settings-security" data-tone="security" aria-labelledby="settings-security-title">
           <header className="settings-card-head">
-            <span className="settings-kicker">Security</span>
-            <h2 id="settings-security-title">Admin Security</h2>
-            <p>Update your administrator password to keep your account secure.</p>
+            <span className="settings-icon" aria-hidden="true">{SECTION_ICONS.security}</span>
+            <div>
+              <span className="settings-kicker">Security</span>
+              <h2 id="settings-security-title">Admin Security</h2>
+              <p>Update your administrator password to keep your account secure.</p>
+            </div>
           </header>
           <div className="settings-security-action">
-            <span className="settings-security-icon" aria-hidden="true">🔒</span>
+            <span className="settings-security-icon" aria-hidden="true">🔑</span>
             <div><strong>Password</strong><p className="hint">Change the password used to sign in to the admin panel.</p></div>
             <a className="btn btn-outline btn-sm" href="/admin/reset-password">Change Password</a>
           </div>

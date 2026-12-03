@@ -443,3 +443,80 @@ a.btn-block{display:block}
 .cdc-link:hover{color:var(--green-dark)}
 .cdc .hint{margin:0}
 @media (max-width:760px){.cdc{grid-template-columns:1fr}}
+
+/* =====================================================================
+ * Settings page: visual refresh (colour per section, softer fields,
+ * stronger save bar). Overrides the base settings styles above.
+ * ===================================================================== */
+.settings-layout{gap:1.3rem}
+.settings-card{--tone:#2e6b4a;--tone-soft:#e6f1ea;--tone-ink:#1f4d36;
+  position:relative;overflow:hidden;border-radius:18px;border:1px solid rgba(19,53,36,.08);
+  box-shadow:0 1px 2px rgba(19,53,36,.04),0 10px 30px -12px rgba(19,53,36,.14);padding:1.5rem 1.6rem 1.6rem;transition:box-shadow .2s}
+.settings-card::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--tone),color-mix(in srgb,var(--tone) 35%,#fff))}
+.settings-card:focus-within{box-shadow:0 1px 2px rgba(19,53,36,.04),0 14px 34px -12px color-mix(in srgb,var(--tone) 45%,transparent)}
+.settings-card[data-tone=brand]{--tone:#b8893a;--tone-soft:#fbf2e0;--tone-ink:#7a5a1c}
+.settings-card[data-tone=contact]{--tone:#2e6b4a;--tone-soft:#e4f1e8;--tone-ink:#1f4d36}
+.settings-card[data-tone=operations]{--tone:#3f7bb0;--tone-soft:#e7f0f9;--tone-ink:#23527a}
+.settings-card[data-tone=dates]{--tone:#c0573b;--tone-soft:#fcebe5;--tone-ink:#8f3b25;grid-column:1/-1;order:1}
+.settings-card[data-tone=security]{--tone:#5b6b7c;--tone-soft:#eef1f4;--tone-ink:#36424f}
+.settings-savebar{order:2}
+
+/* header: icon tile + kicker chip + title */
+.settings-card-head{display:flex;align-items:flex-start;gap:.9rem;padding-bottom:1.05rem;margin-bottom:1.2rem;border-bottom:1px dashed #e8e2d2}
+.settings-icon{flex:0 0 46px;height:46px;display:grid;place-items:center;border-radius:14px;font-size:1.3rem;
+  background:var(--tone-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tone) 22%,transparent)}
+.settings-kicker{display:inline-block;margin-bottom:.4rem;padding:.18rem .6rem;border-radius:999px;background:var(--tone-soft);color:var(--tone-ink);
+  font-size:.64rem;letter-spacing:.1em}
+.settings-card-head h2{font-size:1.25rem;color:#1d2b22;letter-spacing:-.01em}
+.settings-card-head p{font-size:.82rem;line-height:1.5;margin:0}
+
+/* fields: soft fill, tinted focus */
+.settings-field label,.weekday-picks legend,.settings-flabel{color:#2f3d34;font-size:.78rem;font-weight:700;letter-spacing:.01em}
+.settings-field input,.settings-field textarea{background:#fbfaf6;border-color:#e6e1d3;border-radius:11px}
+.settings-field input:hover,.settings-field textarea:hover{border-color:color-mix(in srgb,var(--tone) 40%,#e6e1d3);background:#fff}
+.settings-field input:focus,.settings-field textarea:focus{background:#fff;border-color:var(--tone);box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 16%,transparent)}
+.settings-field input::placeholder,.settings-field textarea::placeholder{color:#a8ada4}
+.settings-field input[type=number]{max-width:160px;font-weight:600}
+.settings-field .hint{color:#7b847d}
+
+/* weekly closed days: soft pills, struck-through red when closed */
+.weekday-pick span{background:#fbfaf6;border-color:#e6e1d3;font-size:.82rem;padding:.48rem .8rem}
+.weekday-pick:hover span{border-color:var(--tone);background:#fff}
+.weekday-pick input:checked+span{background:var(--tone);border-color:var(--tone);color:#fff;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.7)}
+
+/* closed-dates calendar inherits the card colour */
+.settings-card .cdc-cal{border-color:#ece6d6;border-radius:14px;background:linear-gradient(#fff,#fdfcf9);box-shadow:0 6px 18px -10px rgba(19,53,36,.18)}
+.settings-card .cdc-head strong{font-family:var(--ff-head),Georgia,serif;font-size:1.02rem}
+.settings-card .cdc-day.is-closed{background:var(--tone);border-color:var(--tone)}
+.settings-card .cdc-key.is-closed{background:var(--tone)}
+.settings-card .cdc-chips li{background:var(--tone-soft);border-color:color-mix(in srgb,var(--tone) 30%,transparent);color:var(--tone-ink)}
+.settings-card .cdc-chips button:hover{background:color-mix(in srgb,var(--tone) 18%,transparent)}
+.settings-card .cdc-list{background:#fbfaf6;border:1px solid #efe9da;border-radius:14px;padding:.9rem 1rem}
+
+/* security card */
+.settings-security .settings-security-action{background:var(--tone-soft);border-color:color-mix(in srgb,var(--tone) 18%,transparent)}
+.settings-security-icon{background:#fff}
+
+/* save bar: dark green glass, gold accent when there are unsaved changes */
+.settings-savebar{background:linear-gradient(135deg,rgba(19,53,36,.97),rgba(31,77,54,.95));border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;box-shadow:0 14px 36px -10px rgba(19,53,36,.45);padding:.8rem .8rem .8rem 1.3rem}
+.settings-savebar p{color:rgba(255,255,255,.78);display:flex;align-items:center;gap:.5rem}
+.settings-savebar p::before{content:"";flex:0 0 8px;height:8px;border-radius:50%;background:rgba(255,255,255,.45)}
+.settings-savebar.is-dirty{border-color:rgba(232,196,110,.6)}
+.settings-savebar.is-dirty p{color:#f3d98f}.settings-savebar.is-dirty p::before{background:#f3c95a;box-shadow:0 0 0 4px rgba(243,201,90,.2)}
+.settings-savebar.is-saved p{color:#a9e3bd}.settings-savebar.is-saved p::before{background:#6fd394}
+.settings-savebar.is-error p{color:#ffb4ab}.settings-savebar.is-error p::before{background:#ff7b6b}
+.settings-savebar.is-pending p::before{background:#fff;animation:settings-pulse 1s ease-in-out infinite alternate}
+@keyframes settings-pulse{to{opacity:.3}}
+.settings-savebar .btn-primary{background:#f3e3b8;color:#1f3b2b;font-weight:700;border-color:transparent}
+.settings-savebar .btn-primary:hover:not(:disabled){background:#fff1cc}
+.settings-savebar.is-dirty .btn-primary{background:#f3c95a}
+.settings-savebar .settings-spinner{border-color:rgba(31,59,43,.3);border-top-color:#1f3b2b}
+
+@media (max-width:560px){
+  .settings-card{padding:1.15rem 1.1rem 1.25rem;border-radius:16px}
+  .settings-card-head{gap:.7rem}
+  .settings-icon{flex-basis:40px;height:40px;font-size:1.1rem;border-radius:12px}
+  .settings-field input[type=number]{max-width:none}
+  .settings-savebar{padding:.75rem}
+}
