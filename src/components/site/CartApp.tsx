@@ -7,7 +7,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { loadCart, saveCart, type CartLine } from '@/lib/cart';
 import { money } from '@/lib/format';
 import { normaliseWhatsApp } from '@/lib/validate';
-import { blockedSoon, dateProblem, earliestDate, WEEKDAYS, type BookingInfo, type DateProblem } from '@/lib/booking';
+import { dateProblem, earliestDate, WEEKDAYS, type BookingInfo, type DateProblem } from '@/lib/booking';
+import OrderDatePicker from './OrderDatePicker';
 import type { CartProduct } from '@/lib/types';
 import { useT } from '@/components/LangProvider';
 
@@ -165,7 +166,6 @@ export default function CartApp({ wa, store, booking }: Props) {
     return '';
   }
   const days = WEEKDAYS[lang === 'en' ? 'en' : 'ms'];
-  const soon = blockedSoon(rules, today, full);
   const errors = {
     name: name.trim() === '' ? c.errName : '',
     phone: normaliseWhatsApp(phone) ? '' : c.errPhone,
@@ -438,18 +438,23 @@ export default function CartApp({ wa, store, booking }: Props) {
             </div>
           )}
 
-          <label>
-            {c.date} *
-            <input id="orderDate" type="date" value={date} min={minDate} onChange={(e) => setDate(e.target.value)} />
+          <div>
+            <span className="form-label">{c.date} *</span>
+            <OrderDatePicker
+              id="orderDate"
+              value={date}
+              onChange={setDate}
+              rules={rules}
+              today={today}
+              full={full}
+              minDate={minDate}
+            />
             {showErr(errors.date)}
             <span className="hint date-rules">
               {c.dateEarliest(fmtDate(minDate))}
               {rules.closedWeekdays.length > 0 && <> · {c.dateClosedOn(rules.closedWeekdays.map((d) => days[d]).join(', '))}</>}
-              {soon.length > 0 && (
-                <> · {c.dateUnavailable(soon.slice(0, 6).map((x) => fmtDate(x.date).slice(0, 5)).join(', '))}</>
-              )}
             </span>
-          </label>
+          </div>
 
           <label>
             {c.note}

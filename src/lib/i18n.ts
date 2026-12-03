@@ -110,6 +110,8 @@ const en = {
     errDateFull: 'This date is fully booked. Please choose another day.',
     dateEarliest: (d: string) => `Earliest: ${d}`, dateClosedOn: (days: string) => `Closed every ${days}`,
     dateUnavailable: (list: string) => `Not available: ${list}`,
+    chooseDate: 'Choose a date', prevMonth: 'Previous month', nextMonth: 'Next month',
+    dayAvailable: 'Available', dayClosed: 'Closed / holiday', dayFull: 'Fully booked', dayUnavailable: 'Not available',
     msg: {
       greeting: 'Hello EMCE DESSERT, I would like to order:', orderNo: 'Order', total: 'Total', excl: '(excluding price-on-request items)',
       subtotal: 'Subtotal', codFee: 'COD delivery fee', location: 'Location',
@@ -238,6 +240,8 @@ const ms: Dict = {
     errDateFull: 'Tempahan untuk tarikh ini sudah penuh. Sila pilih hari lain.',
     dateEarliest: (d: string) => `Paling awal: ${d}`, dateClosedOn: (days: string) => `Tutup setiap ${days}`,
     dateUnavailable: (list: string) => `Tidak tersedia: ${list}`,
+    chooseDate: 'Pilih tarikh', prevMonth: 'Bulan sebelum', nextMonth: 'Bulan seterusnya',
+    dayAvailable: 'Tersedia', dayClosed: 'Tutup / cuti', dayFull: 'Penuh', dayUnavailable: 'Tidak tersedia',
     msg: {
       greeting: 'Hai EMCE DESSERT, saya ingin membuat tempahan:', orderNo: 'Tempahan', total: 'Jumlah', excl: '(tidak termasuk item harga atas permintaan)',
       subtotal: 'Jumlah kecil', codFee: 'Caj penghantaran COD', location: 'Lokasi',
