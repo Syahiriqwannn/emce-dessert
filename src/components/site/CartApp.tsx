@@ -63,6 +63,25 @@ const remember = (key: string, value: string) => {
 /** 2026-01-12 -> 12/01/2026 */
 const fmtDate = (v: string) => v.split('-').reverse().join('/');
 
+const LOCLINK_KEY = 'emce_customer_loclink';
+
+/**
+ * Pull a usable link out of whatever was pasted (Google Maps, Waze, Apple Maps, short/share links,
+ * any http(s) URL, or geo:). Share text like "Check this place https://…" is fine.
+ * Adds https:// when it is missing. '' = empty, null = nothing link-like found.
+ */
+function cleanLocLink(raw: string): string | null {
+  const v = raw.trim();
+  if (!v) return '';
+  const tidy = (u: string) => u.replace(/[.,;:!?)\]}'"]+$/, '');
+  const web = v.match(/https?:\/\/[^\s<>"']+/i);
+  if (web) return tidy(web[0]);
+  const geo = v.match(/\bgeo:[^\s<>"']+/i);
+  if (geo) return tidy(geo[0]);
+  const bare = v.match(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s<>"']*)?/i); // e.g. maps.app.goo.gl/abc
+  return bare ? `https://${tidy(bare[0])}` : null;
+}
+
 /** Cart (/cart: review items) and checkout (/checkout: order details, then send through WhatsApp). */
 export default function CartApp({ wa, store, booking, step }: Props) {
   const { t, lang } = useT();
@@ -81,6 +100,9 @@ export default function CartApp({ wa, store, booking, step }: Props) {
   const [method, setMethod] = useState<'pickup' | 'delivery'>('pickup');
   const [date, setDate] = useState('');
   const [note, setNote] = useState('');
+  // Optional map link (delivery only), remembered on this device like the address
+  const [locLink, setLocLink] = useState(() => stored(LOCLINK_KEY));
+  const locUrl = cleanLocLink(locLink); // the link that is actually sent
   const [pin, setPin] = useState<Pin | null>(null);
   const [tried, setTried] = useState(false);
   // Fully-booked days (from the server; grows if someone takes the last slot while this page is open)
@@ -182,6 +204,7 @@ export default function CartApp({ wa, store, booking, step }: Props) {
     address: method === 'delivery' && address.trim() === '' ? c.errAddress : '',
     date: dateErr(dateProblem(date, rules, today, full) ?? (rejected?.date === date ? rejected.why : null)),
     pin: method === 'delivery' && !pin ? c.errPin : '',
+    locLink: method === 'delivery' && locUrl === null ? c.errLocLink : '',
   };
   const valid = Object.values(errors).every((e) => !e);
 
@@ -221,6 +244,7 @@ export default function CartApp({ wa, store, booking, step }: Props) {
     if (method === 'delivery' && pin) {
       msg += `\n${m.location}: https://www.google.com/maps?q=${pin.lat.toFixed(6)},${pin.lng.toFixed(6)}`;
     }
+    if (method === 'delivery' && locUrl) msg += `\n${m.locLink}: ${locUrl}`;
     msg += `\n${m.date}: ${fmtDate(date)}`;
     const n = note.trim();
     if (n) msg += `\n${m.note}: ${n}`;
@@ -442,6 +466,28 @@ export default function CartApp({ wa, store, booking, step }: Props) {
           )}
 
           {method === 'delivery' && (
+            <label>
+              {c.locLink}
+              <input
+                type="text" /* not "url": the browser would reject links without https:// */
+                inputMode="url"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                value={locLink}
+                maxLength={1000}
+                placeholder={c.locLinkPh}
+                onChange={(e) => {
+                  setLocLink(e.target.value);
+                  remember(LOCLINK_KEY, e.target.value);
+                }}
+              />
+              {showErr(errors.locLink)}
+              <span className="hint">{c.locLinkHint}</span>
+            </label>
+          )}
+
+          {method === 'delivery' && (
             <div>
               <span className="form-label">{c.pinTitle} *</span>
               <DeliveryMap store={store} value={pin} onChange={setPin} address={address} />
@@ -524,7 +570,7 @@ export default function CartApp({ wa, store, booking, step }: Props) {
         <button
           id="waOrder"
           type="button"
-          className={`btn btn-wa btn-lg ${orderable ? '' : 'disabled'}`}
+          className={`btn btn-wa cart-proceed ${orderable ? '' : 'disabled'}`}
           onClick={placeOrder}
           disabled={sending}
         >

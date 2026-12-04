@@ -200,6 +200,9 @@ export default function DeliveryMap({ store, value, onChange, address = '' }: Pr
     );
   };
 
+  // What the map is waiting on right now (shown as an overlay), or '' when idle
+  const busy = geo === 'searching' ? c.geoSearching : locating ? c.locating : value?.checking ? c.calcDistance : '';
+
   return (
     <div className="dmap">
       <div className="dmap-bar">
@@ -208,9 +211,19 @@ export default function DeliveryMap({ store, value, onChange, address = '' }: Pr
           {locating ? c.locating : `🎯 ${c.useMyLocation}`}
         </button>
       </div>
-      <div ref={box} className="dmap-box" />
+      <div className="dmap-wrap" aria-busy={!!busy}>
+        <div ref={box} className="dmap-box" />
+        {busy && (
+          // Visual only (the status line below is announced); clicks still reach the map
+          <div className="dmap-busy" aria-hidden="true">
+            <span className="dmap-spinner" />
+            {busy}
+          </div>
+        )}
+      </div>
       {geo !== 'idle' && (
         <span className={`dmap-geo is-${geo}`} role="status" aria-live="polite">
+          {geo === 'searching' && <span className="dmap-spinner sm" aria-hidden="true" />}
           {geo === 'searching' ? c.geoSearching : geo === 'found' ? c.geoFound : geo === 'rough' ? c.geoRough : c.geoNotFound}
         </span>
       )}

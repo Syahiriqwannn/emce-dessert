@@ -326,7 +326,7 @@ img,svg{max-width:100%}
 .cart-summary h4{font:700 1.05rem var(--font-head);color:var(--green-dark);margin:1.1rem 0 .2rem;padding-top:1rem;border-top:1px solid rgba(31,77,54,.15)}
 .order-form{display:grid;gap:.8rem;margin:.6rem 0 1rem}
 .order-form label,.order-form .form-label{display:block;font-size:.85rem;font-weight:500}
-.order-form input[type=text],.order-form input[type=tel],.order-form input[type=date],.order-form input[type=time],.order-form select,.order-form textarea{
+.order-form input[type=text],.order-form input[type=tel],.order-form input[type=url],.order-form input[type=date],.order-form input[type=time],.order-form select,.order-form textarea{
   display:block;width:100%;margin-top:.3rem;padding:.55rem .75rem;border:1px solid rgba(31,77,54,.25);border-radius:10px;
   font:inherit;font-size:.9rem;background:#fff;color:var(--ink)}
 /* Address + note: same box size and behaviour */
@@ -341,7 +341,7 @@ img,svg{max-width:100%}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .field-err{display:block;color:#a33;font-size:.78rem;margin-top:.25rem;font-weight:500}
 @media (max-width:640px){
-  .order-form input[type=text],.order-form input[type=tel],.order-form input[type=date],.order-form input[type=time],.order-form select,.order-form textarea,.cart-summary textarea{font-size:16px}
+  .order-form input[type=text],.order-form input[type=tel],.order-form input[type=url],.order-form input[type=date],.order-form input[type=time],.order-form select,.order-form textarea,.cart-summary textarea{font-size:16px}
 }
 .order-form input::placeholder,.order-form textarea::placeholder,.cart-summary textarea::placeholder{color:#9aa39c;opacity:1}
 
@@ -546,3 +546,15 @@ img,svg{max-width:100%}
 .co-name small{color:var(--muted)}
 .co-opt{font-size:.76rem}
 .cart-summary .cart-proceed{width:100%;margin-top:.6rem;padding:.65rem 1.2rem;font-size:.92rem}
+
+/* Map: loading overlay while finding the address / GPS / road distance */
+.dmap-wrap{position:relative}
+.dmap-busy{position:absolute;left:50%;top:.7rem;transform:translateX(-50%);z-index:500;display:inline-flex;align-items:center;gap:.45rem;
+  padding:.4rem .8rem;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(19,53,36,.18);
+  font-size:.78rem;font-weight:500;color:var(--green-dark);pointer-events:none;white-space:nowrap}
+.dmap-spinner{display:inline-block;flex:none;width:14px;height:14px;border:2px solid rgba(31,77,54,.2);border-top-color:var(--green);border-radius:50%;animation:dmap-spin .7s linear infinite}
+.dmap-spinner.sm{width:11px;height:11px;margin-right:.35rem;vertical-align:-1px}
+@keyframes dmap-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.dmap-spinner{animation-duration:2s}}
+/* Order via WhatsApp on checkout: same compact size as "Continue" */
+.cart-summary .btn-wa.cart-proceed{margin-top:.8rem}
