@@ -555,29 +555,43 @@ export interface SettingsFormState {
 
 export async function saveSettingsAction(prev: SettingsFormState, fd: FormData): Promise<SettingsFormState> {
   const { supabase } = await requireAdmin();
+  // Each settings sub-page posts only its own fields (listed in "_keys"); other settings are left untouched.
+  const wanted = str(fd, '_keys').split(',').filter(Boolean);
+  const fields = wanted.length ? SETTINGS_FIELDS.filter((f) => wanted.includes(f.key)) : SETTINGS_FIELDS;
+  const has = (k: string) => fields.some((f) => f.key === k);
   const vals: Record<string, string> = {};
-  for (const f of SETTINGS_FIELDS) vals[f.key] = str(fd, f.key).trim();
+  for (const f of fields) vals[f.key] = str(fd, f.key).trim();
   const errors: string[] = [];
 
   // ---- Order dates ----
-  vals.closed_weekdays = [...new Set(fd.getAll('closed_weekdays').map(String).filter((x) => /^[0-6]$/.test(x)))].sort().join(',');
-  const lead = vals.order_lead_days === '' ? 0 : Number(vals.order_lead_days);
-  if (!Number.isInteger(lead) || lead < 0 || lead > 60) errors.push('"Book at least" must be a whole number of days from 0 to 60.');
-  else vals.order_lead_days = String(lead);
-  const max = vals.max_orders_per_day === '' ? 0 : Number(vals.max_orders_per_day);
-  if (!Number.isInteger(max) || max < 0 || max > 999) errors.push('"Max orders per day" must be a whole number from 0 to 999 (0 = no limit).');
-  else vals.max_orders_per_day = String(max);
-  const rawDates = vals.closed_dates.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
-  const badDates = rawDates.filter((x) => !parseYmd(x));
-  if (badDates.length) errors.push(`Closed dates: "${badDates.slice(0, 3).join('", "')}" is not a valid date. Use 25/12/2026 or 2026-12-25.`);
-  else vals.closed_dates = [...new Set(rawDates.map((x) => parseYmd(x)!))].sort().join(', ');
+  if (has('closed_weekdays')) {
+    vals.closed_weekdays = [...new Set(fd.getAll('closed_weekdays').map(String).filter((x) => /^[0-6]$/.test(x)))].sort().join(',');
+  }
+  if (has('order_lead_days')) {
+    const lead = vals.order_lead_days === '' ? 0 : Number(vals.order_lead_days);
+    if (!Number.isInteger(lead) || lead < 0 || lead > 60) errors.push('"Book at least" must be a whole number of days from 0 to 60.');
+    else vals.order_lead_days = String(lead);
+  }
+  if (has('max_orders_per_day')) {
+    const max = vals.max_orders_per_day === '' ? 0 : Number(vals.max_orders_per_day);
+    if (!Number.isInteger(max) || max < 0 || max > 999) errors.push('"Max orders per day" must be a whole number from 0 to 999 (0 = no limit).');
+    else vals.max_orders_per_day = String(max);
+  }
+  if (has('closed_dates')) {
+    const rawDates = vals.closed_dates.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+    const badDates = rawDates.filter((x) => !parseYmd(x));
+    if (badDates.length) errors.push(`Closed dates: "${badDates.slice(0, 3).join('", "')}" is not a valid date. Use 25/12/2026 or 2026-12-25.`);
+    else vals.closed_dates = [...new Set(rawDates.map((x) => parseYmd(x)!))].sort().join(', ');
+  }
 
-  if (vals.business_name === '') errors.push('Business name is required.');
-  const wa = normaliseWhatsApp(vals.whatsapp_number);
-  if (!wa) errors.push('Enter a valid WhatsApp number with country code, e.g. 60123456789.');
-  else vals.whatsapp_number = wa;
+  if (has('business_name') && vals.business_name === '') errors.push('Business name is required.');
+  if (has('whatsapp_number')) {
+    const wa = normaliseWhatsApp(vals.whatsapp_number);
+    if (!wa) errors.push('Enter a valid WhatsApp number with country code, e.g. 60123456789.');
+    else vals.whatsapp_number = wa;
+  }
   // Store origin for the COD fee: both empty (= default) or both valid numbers
-  if (vals.store_lat !== '' || vals.store_lng !== '') {
+  if (has('store_lat') && (vals.store_lat !== '' || vals.store_lng !== '')) {
     const lat = Number(vals.store_lat);
     const lng = Number(vals.store_lng);
     if (vals.store_lat === '' || vals.store_lng === '' || !validLat(lat) || !validLng(lng)) {
@@ -600,5 +614,8 @@ export async function saveSettingsAction(prev: SettingsFormState, fd: FormData):
   if (error) return { errors: ['Database error. Please try again.'], values: vals, seq: prev.seq + 1 };
 
   revalidateEverything();
-  redirect('/admin/settings?ok=settings_saved');
+  // Back to the page the form came from (only known admin pages)
+  const back = str(fd, '_back');
+  const safeBack = /^\/admin\/(settings(\?section=[a-z]+)?|order-dates)$/.test(back) ? back : '/admin/settings';
+  redirect(`${safeBack}${safeBack.includes('?') ? '&' : '?'}ok=settings_saved`);
 }

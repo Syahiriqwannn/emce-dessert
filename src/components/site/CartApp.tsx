@@ -27,7 +27,8 @@ interface Line {
 interface Props {
   wa: string;
   store: LatLng; // store origin for the delivery distance
-  booking: BookingInfo; // order date rules from Admin > Settings
+  booking: BookingInfo; // order date rules from Admin > Order Dates
+  step: 'cart' | 'checkout'; // /cart = items only, /checkout = customer details + send
 }
 
 // Leaflet needs the browser, so the map loads only on the client
@@ -62,8 +63,8 @@ const remember = (key: string, value: string) => {
 /** 2026-01-12 -> 12/01/2026 */
 const fmtDate = (v: string) => v.split('-').reverse().join('/');
 
-/** Cart page: review items, fill in order details, then send the order through WhatsApp. */
-export default function CartApp({ wa, store, booking }: Props) {
+/** Cart (/cart: review items) and checkout (/checkout: order details, then send through WhatsApp). */
+export default function CartApp({ wa, store, booking, step }: Props) {
   const { t, lang } = useT();
   const c = t.cart;
   const [sending, setSending] = useState(false);
@@ -292,85 +293,88 @@ export default function CartApp({ wa, store, booking }: Props) {
 
   const showErr = (msg: string) => (tried && msg ? <span className="field-err">{msg}</span> : null);
 
-  return (
-    <div className="cart-layout">
-      <div className="cart-list">
-        <div className="cart-toolbar">
-          <label className="cart-selall">
-            <input type="checkbox" checked={allSel} onChange={toggleAll} /> {c.selectAll}
-          </label>
-          <button className="btn btn-outline btn-sm" type="button" disabled={!sel.length} onClick={rmSelected}>
-            {c.removeSelected(sel.length)}
-          </button>
-        </div>
-        {lines.map((l) => {
-          const pname = l.p ? l.p.name : c.unknown;
-          const opt = l.v || l.extras.length ? (
-            <span className="ci-opt">
-              {[l.v?.name, ...l.extras.map((a) => `+ ${a.name}`)].filter(Boolean).join(' · ')}
-            </span>
-          ) : null;
-          // eslint-disable-next-line @next/next/no-img-element
-          const img = l.p ? <img src={l.p.image} alt="" /> : null;
-          if (l.bad) {
+  if (step === 'cart') {
+    return (
+      <div className="cart-layout">
+        <div className="cart-list">
+          <div className="cart-toolbar">
+            <label className="cart-selall">
+              <input type="checkbox" checked={allSel} onChange={toggleAll} /> {c.selectAll}
+            </label>
+            <button className="btn btn-outline btn-sm" type="button" disabled={!sel.length} onClick={rmSelected}>
+              {c.removeSelected(sel.length)}
+            </button>
+          </div>
+          {lines.map((l) => {
+            const pname = l.p ? l.p.name : c.unknown;
+            const opt = l.v || l.extras.length ? (
+              <span className="ci-opt">
+                {[l.v?.name, ...l.extras.map((a) => `+ ${a.name}`)].filter(Boolean).join(' · ')}
+              </span>
+            ) : null;
+            // eslint-disable-next-line @next/next/no-img-element
+            const img = l.p ? <img src={l.p.image} alt="" /> : null;
+            if (l.bad) {
+              return (
+                <div key={l.idx} className={`cart-item is-unavailable${sel.includes(l.idx) ? ' is-selected' : ''}`}>
+                  {selBox(l.idx)}
+                  <div className="ci-img">{img}</div>
+                  <div className="ci-info"><strong>{pname}</strong>{opt}<span className="ci-bad">{l.bad}</span></div>
+                  <button className="ci-remove" aria-label={c.remove} onClick={() => rm(l.idx)}>✕</button>
+                </div>
+              );
+            }
+            const onRequest = l.unit === null || l.unit === undefined;
             return (
-              <div key={l.idx} className={`cart-item is-unavailable${sel.includes(l.idx) ? ' is-selected' : ''}`}>
+              <div key={l.idx} className={`cart-item${sel.includes(l.idx) ? ' is-selected' : ''}`}>
                 {selBox(l.idx)}
-                <div className="ci-img">{img}</div>
-                <div className="ci-info"><strong>{pname}</strong>{opt}<span className="ci-bad">{l.bad}</span></div>
+                <Link className="ci-img" href={l.p!.url}>{img}</Link>
+                <div className="ci-info">
+                  <Link href={l.p!.url}><strong>{pname}</strong></Link>{opt}
+                  <span className="ci-unit">{onRequest ? c.onRequest : `${money(l.unit!)} ${c.each}`}</span>
+                </div>
+                <div className="qty-box sm">
+                  <button type="button" aria-label={t.detail.decrease} onClick={() => dec(l.idx)}>−</button>
+                  <span>{l.it.qty}</span>
+                  <button type="button" aria-label={t.detail.increase} onClick={() => inc(l.idx)}>+</button>
+                </div>
+                <div className="ci-sub">{onRequest ? c.onRequest : money(l.unit! * l.it.qty)}</div>
                 <button className="ci-remove" aria-label={c.remove} onClick={() => rm(l.idx)}>✕</button>
               </div>
             );
-          }
-          const onRequest = l.unit === null || l.unit === undefined;
-          return (
-            <div key={l.idx} className={`cart-item${sel.includes(l.idx) ? ' is-selected' : ''}`}>
-              {selBox(l.idx)}
-              <Link className="ci-img" href={l.p!.url}>{img}</Link>
-              <div className="ci-info">
-                <Link href={l.p!.url}><strong>{pname}</strong></Link>{opt}
-                <span className="ci-unit">{onRequest ? c.onRequest : `${money(l.unit!)} ${c.each}`}</span>
-              </div>
-              <div className="qty-box sm">
-                <button type="button" aria-label={t.detail.decrease} onClick={() => dec(l.idx)}>−</button>
-                <span>{l.it.qty}</span>
-                <button type="button" aria-label={t.detail.increase} onClick={() => inc(l.idx)}>+</button>
-              </div>
-              <div className="ci-sub">{onRequest ? c.onRequest : money(l.unit! * l.it.qty)}</div>
-              <button className="ci-remove" aria-label={c.remove} onClick={() => rm(l.idx)}>✕</button>
-            </div>
-          );
-        })}
-        <button className="btn btn-outline btn-sm" id="clearCart" type="button" onClick={clear}>{c.clear}</button>
-      </div>
-
-      <aside className="cart-summary">
-        <div className="sum-head">
-          <h3>{c.summary}</h3>
-          <span className="sum-chip">
-            {c.items}: {lines.filter((l) => !l.bad).reduce((a, l) => a + l.it.qty, 0)}
-          </span>
+          })}
+          <button className="btn btn-outline btn-sm" id="clearCart" type="button" onClick={clear}>{c.clear}</button>
         </div>
-        {method === 'delivery' && (
-          <div className="sum-grid">
-            <div className="sum-cell">
-              <span>{c.subtotal}</span>
-              <strong>{money(total)}</strong>
-            </div>
-            <div className="sum-cell">
-              <span>{c.codFee}</span>
-              <strong className={pin ? '' : 'is-pending'}>{pin ? money(fee) : c.pinFirst}</strong>
-              {pin && (
-                <small>{c.distance}: {kmText}{pin.checking ? '…' : pin.road ? '' : ` (${c.straight})`}</small>
-              )}
-            </div>
-          </div>
-        )}
-        <div className="sum-row total"><span>{c.total}</span><span>{money(grand)}</span></div>
-        {hasOnRequest && <p className="hint">{c.onRequestHint}</p>}
-        {lines.some((l) => l.bad) && <p className="hint warn">{c.badHint}</p>}
 
-        <h4>{c.details}</h4>
+        <aside className="cart-summary">
+          <div className="sum-head">
+            <h3>{c.summary}</h3>
+            <span className="sum-chip">
+              {c.items}: {lines.filter((l) => !l.bad).reduce((a, l) => a + l.it.qty, 0)}
+            </span>
+          </div>
+          <div className="sum-row total"><span>{c.subtotal}</span><span>{money(total)}</span></div>
+          {hasOnRequest && <p className="hint">{c.onRequestHint}</p>}
+          {lines.some((l) => l.bad) && <p className="hint warn">{c.badHint}</p>}
+          <Link
+            className={`btn btn-primary cart-proceed ${orderable ? '' : 'disabled'}`}
+            href="/checkout"
+            aria-disabled={!orderable}
+          >
+            {c.proceed}
+          </Link>
+          <p className="hint">{c.feeLater}</p>
+        </aside>
+      </div>
+    );
+  }
+
+  // ---- checkout: customer details + read-only order summary ----
+  return (
+    <div className="cart-layout">
+      <div className="checkout-main">
+        <Link className="checkout-back" href="/cart">{c.backToCart}</Link>
+        <h3>{c.details}</h3>
         <div className="order-form">
           <div className="row2 contact">
           <label>
@@ -476,6 +480,46 @@ export default function CartApp({ wa, store, booking }: Props) {
             />
           </label>
         </div>
+      </div>
+
+      <aside className="cart-summary">
+        <div className="sum-head">
+          <h3>{c.summary}</h3>
+          <span className="sum-chip">
+            {c.items}: {lines.filter((l) => !l.bad).reduce((a, l) => a + l.it.qty, 0)}
+          </span>
+        </div>
+        <ul className="co-items">
+          {lines.filter((l) => !l.bad).map((l) => (
+            <li key={l.idx}>
+              <span className="co-name">
+                {l.p!.name} <small>× {l.it.qty}</small>
+                {(l.v || l.extras.length > 0) && (
+                  <small className="co-opt">{[l.v?.name, ...l.extras.map((a) => `+ ${a.name}`)].filter(Boolean).join(' · ')}</small>
+                )}
+              </span>
+              <span>{l.unit == null ? c.onRequest : money(l.unit * l.it.qty)}</span>
+            </li>
+          ))}
+        </ul>
+        {method === 'delivery' && (
+          <div className="sum-grid">
+            <div className="sum-cell">
+              <span>{c.subtotal}</span>
+              <strong>{money(total)}</strong>
+            </div>
+            <div className="sum-cell">
+              <span>{c.codFee}</span>
+              <strong className={pin ? '' : 'is-pending'}>{pin ? money(fee) : c.pinFirst}</strong>
+              {pin && (
+                <small>{c.distance}: {kmText}{pin.checking ? '…' : pin.road ? '' : ` (${c.straight})`}</small>
+              )}
+            </div>
+          </div>
+        )}
+        <div className="sum-row total"><span>{c.total}</span><span>{money(grand)}</span></div>
+        {hasOnRequest && <p className="hint">{c.onRequestHint}</p>}
+        {lines.some((l) => l.bad) && <p className="hint warn">{c.badHint}</p>}
 
         <button
           id="waOrder"

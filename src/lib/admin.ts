@@ -2,6 +2,8 @@ import 'server-only';
 import { redirect } from 'next/navigation';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
 import { createClient } from './supabase/server';
+import { fail } from './data';
+import { SETTINGS_FIELDS } from '@/app/(admin)/admin/settings-fields';
 
 /** Current user + whether they are listed in public.admins. */
 export async function getAdmin(): Promise<{ supabase: SupabaseClient; user: User | null; isAdmin: boolean }> {
@@ -20,6 +22,14 @@ export async function requireAdmin(): Promise<{ supabase: SupabaseClient; user: 
   if (!user) redirect('/admin/login');
   if (!isAdmin) redirect('/admin/login?denied=1');
   return { supabase, user };
+}
+
+/** Current values of every admin-editable setting ('' when not set yet). */
+export async function loadSettingsValues(supabase: SupabaseClient): Promise<Record<string, string>> {
+  const { data, error } = await supabase.from('settings').select('setting_key, setting_value');
+  if (error) fail('settings', error);
+  const all = new Map((data ?? []).map((r) => [r.setting_key as string, (r.setting_value as string | null) ?? '']));
+  return Object.fromEntries(SETTINGS_FIELDS.map((f) => [f.key, all.get(f.key) ?? '']));
 }
 
 /** Flash messages, passed as ?ok=code / ?err=code after a redirect. */

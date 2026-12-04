@@ -34,6 +34,14 @@ export default async function AdminProductsPage({ searchParams }: { searchParams
     photos: p.images.length,
     active: p.is_active,
     featured: p.is_featured,
+    detail: {
+      description: p.description ?? '',
+      variationList: p.variations.map((v) => ({ name: v.variation_name, price: Number(v.variation_price) })),
+      addonList: p.addons.map((a) => ({ name: a.addon_name, price: Number(a.addon_price) })),
+      gallery: p.images.map((g) => productImage(g.image)),
+      created: p.created_at,
+      updated: p.updated_at,
+    },
   }));
 
   // Featured products in homepage order (same sort as getFeaturedProducts)

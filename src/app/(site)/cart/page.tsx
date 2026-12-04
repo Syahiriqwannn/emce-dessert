@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).t.meta.cart };
 }
 
-/** Cart page: review items, fill in order details, then send the order through WhatsApp. */
+/** Cart page: review items and quantities, then continue to /checkout. */
 export default async function CartPage() {
   const [s, { t }] = await Promise.all([getSettings(), getT()]);
   const booking = await bookingInfo(s);
@@ -26,7 +26,7 @@ export default async function CartPage() {
       <section className="section">
         <div className="container">
           <div id="cartApp">
-            <CartApp wa={waNumber(s)} store={storeOrigin(s)} booking={booking} />
+            <CartApp wa={waNumber(s)} store={storeOrigin(s)} booking={booking} step="cart" />
           </div>
         </div>
       </section>

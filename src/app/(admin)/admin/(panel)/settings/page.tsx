@@ -1,30 +1,49 @@
 import type { Metadata } from 'next';
 import Flash from '@/components/admin/Flash';
-import SettingsForm from '@/components/admin/SettingsForm';
-import { flashFrom, requireAdmin } from '@/lib/admin';
-import { fail } from '@/lib/data';
-import { SETTINGS_FIELDS } from '../../settings-fields';
+import SettingsForm, { BackupPanel, SettingsBack, SettingsMenu } from '@/components/admin/SettingsForm';
+import { SETTINGS_SECTIONS } from '../../settings-fields';
+import { flashFrom, loadSettingsValues, requireAdmin } from '@/lib/admin';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Website Settings' };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
+/** Settings home is a list menu; ?section=<id> opens one group on its own. */
 export default async function AdminSettingsPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
   const { supabase } = await requireAdmin();
-  const { data, error } = await supabase.from('settings').select('setting_key, setting_value');
-  if (error) fail('settings', error);
+  const id = typeof sp.section === 'string' ? sp.section : '';
+  const section = SETTINGS_SECTIONS.find((s) => s.id === id && s.id !== 'dates');
 
-  const all = new Map((data ?? []).map((r) => [r.setting_key as string, (r.setting_value as string | null) ?? '']));
-  const initial: Record<string, string> = {};
-  for (const f of SETTINGS_FIELDS) initial[f.key] = all.get(f.key) ?? '';
+  if (id === 'backup') {
+    return (
+      <div className="set-sub">
+        <SettingsBack />
+        <BackupPanel />
+      </div>
+    );
+  }
+  if (!section) {
+    return (
+      <div className="set-sub">
+        <Flash flash={flashFrom(sp)} />
+        <SettingsMenu />
+      </div>
+    );
+  }
 
+  const initial = await loadSettingsValues(supabase);
   return (
-    <>
+    <div className="set-sub">
+      <SettingsBack />
       <Flash flash={flashFrom(sp)} />
-      <SettingsForm initial={initial} saved={sp.ok === 'settings_saved'} />
-
-    </>
+      <SettingsForm
+        initial={initial}
+        section={section.id}
+        back={`/admin/settings?section=${section.id}`}
+        saved={sp.ok === 'settings_saved'}
+      />
+    </div>
   );
 }

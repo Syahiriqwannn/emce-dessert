@@ -12,7 +12,7 @@ export function toLang(v: string | undefined | null): Lang {
 }
 
 const en = {
-  meta: { home: 'Home', products: 'Products', about: 'About Us', contact: 'Contact', cart: 'My Cart', notFound: 'Product not found' },
+  meta: { home: 'Home', products: 'Products', about: 'About Us', contact: 'Contact', cart: 'My Cart', checkout: 'Checkout', notFound: 'Product not found' },
   nav: {
     home: 'Home', products: 'Products', categories: 'Categories', about: 'About Us', contact: 'Contact',
     cartTitle: 'Your cart',
@@ -75,6 +75,8 @@ const en = {
   },
   cart: {
     title: 'My Cart', subtitle: 'Check your items, then send your order through WhatsApp.',
+    checkoutTitle: 'Your Details', checkoutSubtitle: 'Tell us who you are, how to get it to you and when, then send your order on WhatsApp.',
+    proceed: 'Continue to details', backToCart: '← Back to cart', feeLater: 'Delivery fee (if any) is shown on the next step.',
     loading: 'Loading your cart…', loadErrTitle: 'Could not load your cart', loadErrText: 'Please refresh the page and try again.',
     emptyTitle: 'Your cart is empty', emptyText: 'Browse our desserts and add your favourites.', browse: 'Browse products',
     unknown: 'Unknown product', gone: 'This product is no longer available.', optionGone: 'This option is no longer available.',
@@ -126,7 +128,7 @@ const en = {
 export type Dict = typeof en;
 
 const ms: Dict = {
-  meta: { home: 'Utama', products: 'Produk', about: 'Tentang Kami', contact: 'Hubungi', cart: 'Troli Saya', notFound: 'Produk tidak dijumpai' },
+  meta: { home: 'Utama', products: 'Produk', about: 'Tentang Kami', contact: 'Hubungi', cart: 'Troli Saya', checkout: 'Maklumat Tempahan', notFound: 'Produk tidak dijumpai' },
   nav: {
     home: 'Utama', products: 'Produk', categories: 'Kategori', about: 'Tentang Kami', contact: 'Hubungi',
     cartTitle: 'Troli anda',
@@ -189,6 +191,8 @@ const ms: Dict = {
   },
   cart: {
     title: 'Troli Saya', subtitle: 'Semak item anda, kemudian hantar tempahan melalui WhatsApp.',
+    checkoutTitle: 'Maklumat Anda', checkoutSubtitle: 'Isi maklumat anda, cara ambil / hantar dan tarikh, kemudian hantar tempahan melalui WhatsApp.',
+    proceed: 'Teruskan ke maklumat', backToCart: '← Kembali ke troli', feeLater: 'Caj penghantaran (jika ada) ditunjukkan pada langkah seterusnya.',
     loading: 'Memuatkan troli anda…', loadErrTitle: 'Troli tidak dapat dimuatkan', loadErrText: 'Sila muat semula halaman dan cuba lagi.',
     emptyTitle: 'Troli anda kosong', emptyText: 'Lihat pencuci mulut kami dan masukkan pilihan anda.', browse: 'Lihat produk',
     unknown: 'Produk tidak diketahui', gone: 'Produk ini sudah tiada.', optionGone: 'Pilihan ini sudah tiada.',

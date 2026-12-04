@@ -326,10 +326,12 @@ img,svg{max-width:100%}
 .cart-summary h4{font:700 1.05rem var(--font-head);color:var(--green-dark);margin:1.1rem 0 .2rem;padding-top:1rem;border-top:1px solid rgba(31,77,54,.15)}
 .order-form{display:grid;gap:.8rem;margin:.6rem 0 1rem}
 .order-form label,.order-form .form-label{display:block;font-size:.85rem;font-weight:500}
-.order-form input[type=text],.order-form input[type=tel],.order-form input[type=date],.order-form input[type=time],.order-form select{
+.order-form input[type=text],.order-form input[type=tel],.order-form input[type=date],.order-form input[type=time],.order-form select,.order-form textarea{
   display:block;width:100%;margin-top:.3rem;padding:.55rem .75rem;border:1px solid rgba(31,77,54,.25);border-radius:10px;
   font:inherit;font-size:.9rem;background:#fff;color:var(--ink)}
-.order-form input:focus,.order-form select:focus,.cart-summary textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(31,77,54,.12)}
+/* Address + note: same box size and behaviour */
+.order-form textarea{min-height:5.6rem;line-height:1.45;resize:vertical}
+.order-form input:focus,.order-form select:focus,.order-form textarea:focus,.cart-summary textarea:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(31,77,54,.12)}
 .order-form .row2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 .order-form .hint{display:block;margin:.35rem 0 0}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.3rem}
@@ -339,9 +341,9 @@ img,svg{max-width:100%}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .field-err{display:block;color:#a33;font-size:.78rem;margin-top:.25rem;font-weight:500}
 @media (max-width:640px){
-  .order-form input[type=text],.order-form input[type=tel],.order-form input[type=date],.order-form input[type=time],.order-form select,.cart-summary textarea{font-size:16px}
+  .order-form input[type=text],.order-form input[type=tel],.order-form input[type=date],.order-form input[type=time],.order-form select,.order-form textarea,.cart-summary textarea{font-size:16px}
 }
-.order-form input::placeholder,.cart-summary textarea::placeholder{color:#9aa39c;opacity:1}
+.order-form input::placeholder,.order-form textarea::placeholder,.cart-summary textarea::placeholder{color:#9aa39c;opacity:1}
 
 /* ===== Cart: compact order summary ===== */
 .sum-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:.7rem}
@@ -533,3 +535,14 @@ img,svg{max-width:100%}
 /* In-cart bar default (before it's tapped): lines shown on wide screens, folded on phones */
 @media (max-width:900px){.incart.is-auto .incart-body{display:none}}
 @media (min-width:901px){.incart.is-auto .incart-chev{transform:rotate(180deg)}}
+
+/* ===== Checkout (details step) ===== */
+.checkout-main{background:#fff;border-radius:var(--radius);padding:1.4rem;box-shadow:var(--shadow);min-width:0}
+.checkout-main h3{margin:.4rem 0 1rem}
+.checkout-back{display:inline-block;font-size:.88rem;font-weight:600;color:var(--green)}
+.co-items{list-style:none;margin:.2rem 0 .6rem;font-size:.88rem}
+.co-items li{display:flex;justify-content:space-between;gap:.8rem;padding:.45rem 0;border-bottom:1px solid rgba(31,77,54,.08)}
+.co-name{display:flex;flex-direction:column;min-width:0}
+.co-name small{color:var(--muted)}
+.co-opt{font-size:.76rem}
+.cart-summary .cart-proceed{width:100%;margin-top:.6rem;padding:.65rem 1.2rem;font-size:.92rem}
