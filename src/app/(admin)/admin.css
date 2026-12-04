@@ -636,3 +636,14 @@ tr.is-sel td{background:#f1f7f2}
 .pv-gallery img{width:76px;height:76px;object-fit:cover;border-radius:8px;background:var(--soft)}
 @media (max-width:640px){.pv-top{grid-template-columns:1fr}.pv-top img{max-width:220px}}
 .pv-title{font-family:inherit !important;font-size:1.1rem !important}
+
+/* Settings skeleton (menu rows + one group form) */
+.sk-menu-row{pointer-events:none}
+.sk-ico{flex:none;width:36px;height:36px;border-radius:10px}
+.sk-line{display:block;height:13px;margin-bottom:.4rem}
+.sk-line.sm{height:10px}
+.sk-title{display:block}
+.sk-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem 1rem}
+.sk-fields .sk-row{display:block;margin:0}
+.sk-savebar{display:block;height:58px;border-radius:14px;margin-top:1.2rem}
+@media (max-width:560px){.sk-fields{grid-template-columns:1fr}}

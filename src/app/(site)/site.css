@@ -558,3 +558,22 @@ img,svg{max-width:100%}
 @media (prefers-reduced-motion:reduce){.dmap-spinner{animation-duration:2s}}
 /* Order via WhatsApp on checkout: same compact size as "Continue" */
 .cart-summary .btn-wa.cart-proceed{margin-top:.8rem}
+
+/* ===== Navbar "Catalog" dropdown (Products + Categories) ===== */
+.nav-drop{position:relative}
+.nav-drop-btn{display:inline-flex;align-items:center;gap:.3rem;background:none;border:0;padding:.3rem 0;font:inherit;font-weight:500;font-size:.93rem;color:var(--ink);cursor:pointer}
+.nav-drop-btn:hover,.nav-drop-btn.active,.nav-drop.open .nav-drop-btn{color:var(--green)}
+.nav-drop-btn svg{transition:transform .2s}
+.nav-drop.open .nav-drop-btn svg{transform:rotate(180deg)}
+.nav-drop-menu{display:none;position:absolute;top:calc(100% + .7rem);left:50%;transform:translateX(-50%);min-width:180px;flex-direction:column;
+  background:#fff;border:1px solid rgba(31,77,54,.08);border-radius:12px;box-shadow:0 14px 30px rgba(19,53,36,.14);padding:.4rem;z-index:60}
+.nav-drop.open .nav-drop-menu{display:flex}
+.nav-links .nav-drop-menu a:not(.btn){padding:.55rem .8rem;border-radius:8px}
+.nav-links .nav-drop-menu a:not(.btn)::after{display:none}
+.nav-links .nav-drop-menu a:not(.btn):hover{background:var(--green-soft);color:var(--green)}
+@media (max-width:960px){
+  .nav-drop-btn{width:100%;justify-content:space-between;padding:.8rem 0;border-bottom:1px solid rgba(31,77,54,.08)}
+  .nav-drop-menu{position:static;transform:none;min-width:0;background:none;border:0;border-radius:0;box-shadow:none;padding:0 0 0 1rem}
+  .nav-links .nav-drop-menu a:not(.btn){padding:.75rem 0;border-radius:0}
+  .nav-links .nav-drop-menu a:not(.btn):hover{background:none}
+}

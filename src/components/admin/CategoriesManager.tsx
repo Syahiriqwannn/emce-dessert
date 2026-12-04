@@ -8,6 +8,7 @@ import {
 } from '@/app/(admin)/admin/actions';
 import { strimwidth } from '@/lib/format';
 import ConfirmForm from './ConfirmForm';
+import RowMenu from './RowMenu';
 
 interface Cat {
   id: number;
@@ -44,13 +45,18 @@ export default function CategoriesManager({ cats, editing }: { cats: Cat[]; edit
                     </td>
                     <td data-label="Products">{c.cnt}</td>
                     <td className="act-cell" data-label="Actions">
-                      <div className="act-wrap">
-                        <Link className="btn btn-outline btn-sm" href={`/admin/categories?edit=${c.id}`}>Edit</Link>
-                        <ConfirmForm action={deleteCategoryAction} message="Delete this category?">
-                          <input type="hidden" name="id" value={c.id} />
-                          <button className="btn btn-danger btn-sm" type="submit">Delete</button>
-                        </ConfirmForm>
-                      </div>
+                      <RowMenu label={`Actions for ${c.category_name}`} height={100}>
+                        {(close) => (
+                          <>
+                            {/* same page (?edit=), so close the menu ourselves */}
+                            <Link role="menuitem" className="row-menu-item" href={`/admin/categories?edit=${c.id}`} onClick={close}>Edit</Link>
+                            <ConfirmForm action={deleteCategoryAction} message="Delete this category?">
+                              <input type="hidden" name="id" value={c.id} />
+                              <button role="menuitem" className="row-menu-item danger" type="submit">Delete</button>
+                            </ConfirmForm>
+                          </>
+                        )}
+                      </RowMenu>
                     </td>
                   </tr>
                 ))}

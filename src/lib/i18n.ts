@@ -14,7 +14,7 @@ export function toLang(v: string | undefined | null): Lang {
 const en = {
   meta: { home: 'Home', products: 'Products', about: 'About Us', contact: 'Contact', cart: 'My Cart', checkout: 'Checkout', notFound: 'Product not found' },
   nav: {
-    home: 'Home', products: 'Products', categories: 'Categories', about: 'About Us', contact: 'Contact',
+    home: 'Home', catalog: 'Catalog', products: 'Products', categories: 'Categories', about: 'About Us', contact: 'Contact',
     cartTitle: 'Your cart',
     whatsapp: 'WhatsApp', toggleMenu: 'Toggle menu', language: 'Language',
   },
@@ -133,7 +133,7 @@ export type Dict = typeof en;
 const ms: Dict = {
   meta: { home: 'Utama', products: 'Produk', about: 'Tentang Kami', contact: 'Hubungi', cart: 'Troli Saya', checkout: 'Maklumat Tempahan', notFound: 'Produk tidak dijumpai' },
   nav: {
-    home: 'Utama', products: 'Produk', categories: 'Kategori', about: 'Tentang Kami', contact: 'Hubungi',
+    home: 'Utama', catalog: 'Katalog', products: 'Produk', categories: 'Kategori', about: 'Tentang Kami', contact: 'Hubungi',
     cartTitle: 'Troli anda',
     whatsapp: 'WhatsApp', toggleMenu: 'Buka menu', language: 'Bahasa',
   },

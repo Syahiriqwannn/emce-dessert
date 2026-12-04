@@ -13,6 +13,25 @@ export default function Navbar({ waHref }: { waHref: string }) {
   const count = (useCart() ?? []).reduce((n, i) => n + (i.qty || 0), 0); // cart badge, live
   const linksRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const [catOpen, setCatOpen] = useState(false); // "Catalog" dropdown
+  const catRef = useRef<HTMLDivElement>(null);
+
+  // Catalog dropdown: close on Escape or a click outside it
+  useEffect(() => {
+    if (!catOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setCatOpen(false);
+      catRef.current?.querySelector('button')?.focus();
+    };
+    const onDown = (e: MouseEvent) => !catRef.current?.contains(e.target as Node) && setCatOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onDown);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onDown);
+    };
+  }, [catOpen]);
 
   // Navbar shadow after scrolling
   useEffect(() => {
@@ -57,6 +76,7 @@ export default function Navbar({ waHref }: { waHref: string }) {
   /** Close the mobile menu; on the homepage, smooth-scroll to "/#section" links ourselves. */
   const go = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     setOpen(false);
+    setCatOpen(false);
     const hash = href.startsWith('/#') ? href.slice(1) : '';
     if (!hash || pathname !== '/' || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
     const el = document.querySelector(hash);
@@ -86,8 +106,24 @@ export default function Navbar({ waHref }: { waHref: string }) {
         </button>
         <nav ref={linksRef} className={`nav-links${open ? ' open' : ''}`} id="navLinks">
           {item('home', '/', t.nav.home)}
-          {item('products', '/#featured-products', t.nav.products)}
-          <Link href="/#categories" onClick={(e) => go(e, '/#categories')}>{t.nav.categories}</Link>
+          <div ref={catRef} className={`nav-drop${catOpen ? ' open' : ''}`}>
+            <button
+              type="button"
+              className={`nav-drop-btn${active('products') ? ' active' : ''}`}
+              aria-expanded={catOpen}
+              aria-controls="catalogMenu"
+              onClick={() => setCatOpen((o) => !o)}
+            >
+              {t.nav.catalog}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+            <div className="nav-drop-menu" id="catalogMenu">
+              {item('products', '/#featured-products', t.nav.products)}
+              <Link href="/#categories" onClick={(e) => go(e, '/#categories')}>{t.nav.categories}</Link>
+            </div>
+          </div>
           {item('about', '/#about-us', t.nav.about)}
           {item('contact', '/#contact', t.nav.contact)}
           <Link

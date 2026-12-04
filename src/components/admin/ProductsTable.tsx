@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   bulkProductStatusAction,
   deleteProductAction,
@@ -8,6 +8,7 @@ import {
   toggleProductAction,
 } from '@/app/(admin)/admin/actions';
 import ConfirmForm from './ConfirmForm';
+import RowMenu from './RowMenu';
 import { formatDate, money } from '@/lib/format';
 
 export interface ProductRow {
@@ -168,7 +169,7 @@ export default function ProductsTable({
                   <span className={`badge ${p.active ? 'on' : 'off'}`}>{p.active ? 'Active' : 'Sold out'}</span>
                 </td>
                 <td className="act-cell" data-label="Actions">
-                  <RowMenu p={p} onView={() => setViewId(p.id)} />
+                  <ProductMenu p={p} onView={() => setViewId(p.id)} />
                 </td>
               </tr>
             ))}
@@ -183,64 +184,13 @@ export default function ProductsTable({
   );
 }
 
-/** ⋮ menu with the row's actions (fixed-position so the table's scroll box doesn't clip it). */
-function RowMenu({ p, onView }: { p: ProductRow; onView: () => void }) {
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!pos) return;
-    menuRef.current?.querySelector<HTMLElement>('.row-menu-item')?.focus();
-    const close = () => setPos(null);
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node;
-      if (!menuRef.current?.contains(t) && !btnRef.current?.contains(t)) close();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      close();
-      btnRef.current?.focus();
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
-    };
-  }, [pos]);
-
-  const toggle = () => {
-    if (pos) return setPos(null);
-    const r = btnRef.current!.getBoundingClientRect();
-    const menuH = 200; // open upwards when there's no room below
-    const top = r.bottom + menuH > window.innerHeight ? Math.max(8, r.top - menuH) : r.bottom + 4;
-    setPos({ top, right: Math.max(8, window.innerWidth - r.right) });
-  };
-
+/** ⋮ menu with the product's actions. */
+function ProductMenu({ p, onView }: { p: ProductRow; onView: () => void }) {
   return (
-    <>
-      <button
-        ref={btnRef}
-        type="button"
-        className="row-menu-btn"
-        aria-label={`Actions for ${p.name}`}
-        aria-haspopup="menu"
-        aria-expanded={!!pos}
-        onClick={toggle}
-      >
-        {/* MoreVertical */}
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" />
-        </svg>
-      </button>
-      {pos && (
-        <div ref={menuRef} className="row-menu" role="menu" style={{ top: pos.top, right: pos.right }}>
-          <button type="button" role="menuitem" className="row-menu-item" onClick={() => { setPos(null); onView(); }}>
+    <RowMenu label={`Actions for ${p.name}`}>
+      {(close) => (
+        <>
+          <button type="button" role="menuitem" className="row-menu-item" onClick={() => { close(); onView(); }}>
             View details
           </button>
           <Link role="menuitem" className="row-menu-item" href={`/admin/products/${p.id}/edit`}>Edit</Link>
@@ -256,9 +206,9 @@ function RowMenu({ p, onView }: { p: ProductRow; onView: () => void }) {
             <input type="hidden" name="id" value={p.id} />
             <button role="menuitem" className="row-menu-item danger" type="submit">Delete</button>
           </ConfirmForm>
-        </div>
+        </>
       )}
-    </>
+    </RowMenu>
   );
 }
 
