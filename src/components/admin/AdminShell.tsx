@@ -26,7 +26,7 @@ function pageInfo(path: string): { key: string; title: string } {
 }
 
 /** Sidebar + top bar (replaces admin-header.php / admin-footer.php). */
-export default function AdminShell({ userLabel, children }: { userLabel: string; children: React.ReactNode }) {
+export default function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const { key, title } = pageInfo(pathname);
@@ -63,7 +63,7 @@ export default function AdminShell({ userLabel, children }: { userLabel: string;
           <a href="/" target="_blank" rel="noopener">🌐 View Website</a>
         </nav>
         <form action={logoutAction} className="sb-logout">
-          <button type="submit">🚪 Logout ({userLabel})</button>
+          <button type="submit">🚪 Logout</button>
         </form>
       </aside>
       <div className="admin-main">

@@ -15,7 +15,7 @@ const en = {
   meta: { home: 'Home', products: 'Products', about: 'About Us', contact: 'Contact', cart: 'My Cart', notFound: 'Product not found' },
   nav: {
     home: 'Home', products: 'Products', categories: 'Categories', about: 'About Us', contact: 'Contact',
-    cart: 'Cart', cartTitle: 'Your cart', admin: 'Admin', adminTitle: 'Admin login (staff only)',
+    cartTitle: 'Your cart',
     whatsapp: 'WhatsApp', toggleMenu: 'Toggle menu', language: 'Language',
   },
   footer: {
@@ -129,7 +129,7 @@ const ms: Dict = {
   meta: { home: 'Utama', products: 'Produk', about: 'Tentang Kami', contact: 'Hubungi', cart: 'Troli Saya', notFound: 'Produk tidak dijumpai' },
   nav: {
     home: 'Utama', products: 'Produk', categories: 'Kategori', about: 'Tentang Kami', contact: 'Hubungi',
-    cart: 'Troli', cartTitle: 'Troli anda', admin: 'Admin', adminTitle: 'Log masuk admin (staf sahaja)',
+    cartTitle: 'Troli anda',
     whatsapp: 'WhatsApp', toggleMenu: 'Buka menu', language: 'Bahasa',
   },
   footer: {

@@ -5,6 +5,6 @@ export const dynamic = 'force-dynamic';
 
 /** Every page in this group requires an admin session. */
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  const { user } = await requireAdmin();
-  return <AdminShell userLabel={user.email ?? 'admin'}>{children}</AdminShell>;
+  await requireAdmin();
+  return <AdminShell>{children}</AdminShell>;
 }
